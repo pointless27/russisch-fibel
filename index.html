@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- PWA / Home-Bildschirm -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Russisch-Fibel">
+<meta name="application-name" content="Russisch-Fibel">
+<meta name="theme-color" content="#fbf7ee">
+<meta name="format-detection" content="telephone=no">
+<title>Russisch-Fibel</title>
+<link rel="apple-touch-icon" id="appleIcon">
+<link rel="icon" id="favIcon">
+<link rel="manifest" id="manifestLink">
+<style>
+:root{
+  --paper:#fbf7ee; --card:#fff; --ink:#1f2a44; --muted:#6b7280; --line:#e9e1cf;
+  --red:#d62839; --red-bg:#fdecee; --red-line:#f3c3c9;
+  --blue:#1d5fd1; --blue-bg:#eaf1fd; --blue-line:#bfd3f6;
+  --gray:#7d838c; --gray-bg:#f0f1f3; --gray-line:#d6d9de;
+  --green:#1f9d55; --green-bg:#e4f6eb; --green-line:#9fd8b6;
+  --yellow:#f2a900;
+  --nav-h:66px; --r:18px;
+  --font:"Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);overflow-x:hidden}
+body{min-height:100vh;min-height:100dvh;-webkit-text-size-adjust:100%;font-size:17px;line-height:1.4}
+button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h2{font-size:20px;margin:26px 0 10px}
+p{margin:0 0 10px}
+
+/* Farben wie in der Grundschule */
+.t-vowel{color:var(--red)} .t-consonant{color:var(--blue)} .t-sign{color:var(--gray)}
+
+/* Kopfzeile */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background:rgba(251,247,238,.95);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-bottom:2px solid var(--line)}
+.top .title{flex:1;min-width:0}
+.top h1{font-size:20px;margin:0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;color:var(--muted);font-size:13px}
+.stars{display:flex;align-items:center;gap:4px;background:#fff6d6;border:2px solid #f5dc8a;border-radius:999px;padding:5px 12px;font-weight:800}
+.stars.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.25)}}
+.gear{width:44px;height:44px;border-radius:12px;font-size:22px;display:grid;place-items:center}
+.gear:active{background:var(--line)}
+
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 28px)}
+
+/* Hinweis-Banner */
+.banner{max-width:640px;margin:12px auto 0;padding:0 16px}
+.banner-in{display:flex;gap:10px;align-items:flex-start;background:#fff6d6;border:2px solid #f5dc8a;border-radius:var(--r);padding:12px 12px 12px 14px;font-size:15px}
+.banner-in div{flex:1}
+.link{color:var(--blue);font-weight:800;text-decoration:underline}
+.banner-x{width:32px;height:32px;border-radius:8px;flex:none}
+
+/* Untere Navigation */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);
+  height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:6px 8px env(safe-area-inset-bottom);
+  background:#fff;border-top:2px solid var(--line)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:14px;margin:0 3px;font-size:12px;font-weight:800;color:var(--muted)}
+.tab .ic{font-size:23px;line-height:1;filter:grayscale(1);opacity:.7}
+.tab[aria-current="page"]{color:var(--blue);background:var(--blue-bg)}
+.tab[aria-current="page"] .ic{filter:none;opacity:1}
+
+/* Allgemeine Bausteine */
+.panel{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;border-radius:14px;
+  font-weight:800;font-size:17px;background:#fff;border:2px solid var(--line);border-bottom-width:5px;transition:transform .08s}
+.btn:active{transform:translateY(3px);border-bottom-width:2px;margin-bottom:3px}
+.btn.primary{background:var(--blue);color:#fff;border-color:#164aa8}
+.btn.green{background:var(--green);color:#fff;border-color:#157a41}
+.btn.danger{color:var(--red);border-color:var(--red-line)}
+.btn.block{display:flex;width:100%}
+.row{display:flex;gap:10px}
+.row>.btn{flex:1}
+.bar{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#4cc27e);border-radius:99px;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted);margin-top:4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.dot.vowel{background:var(--red)} .dot.consonant{background:var(--blue)} .dot.sign{background:var(--gray)}
+details.key{margin-top:10px;font-size:15px}
+details.key summary{font-weight:800;color:var(--blue);cursor:pointer;padding:4px 0}
+details.key ul{margin:6px 0 0;padding-left:20px}
+details.key li{margin:3px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:999px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:15px}
+.chip.on{background:var(--green-bg);border-color:var(--green-line);color:#14703c}
+
+/* Alphabet */
+.letter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:16px}
+.lcard{position:relative;aspect-ratio:1/1.02;background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lcard:active{transform:translateY(3px);border-bottom-width:2px}
+.lcard.t-vowel{border-color:var(--red-line)} .lcard.t-consonant{border-color:var(--blue-line)} .lcard.t-sign{border-color:var(--gray-line)}
+.lc-letter{font-size:40px;font-weight:800;line-height:1}
+.lc-sound{font-size:14px;color:var(--muted);font-weight:700}
+.lcard.learned{background:var(--green-bg)}
+.badge{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;font-size:13px;display:grid;place-items:center;font-weight:900}
+
+/* Detail-Ansicht (Bottom Sheet) */
+.sheet-wrap{position:fixed;inset:0;z-index:50;background:rgba(20,24,40,.45);display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet-wrap.open{opacity:1;pointer-events:auto}
+.sheet{position:relative;width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  background:var(--paper);border-radius:26px 26px 0 0;padding:14px 18px calc(22px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.sheet-wrap.open .sheet{transform:none}
+.grip{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 8px}
+.sheet-close{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:12px;font-size:20px;display:grid;place-items:center}
+.d-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.navbtn{width:48px;height:48px;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:24px;font-weight:800;display:grid;place-items:center}
+.navbtn:disabled{opacity:.3}
+.d-letter{font-size:92px;font-weight:800;line-height:1.05;text-align:center;flex:1}
+.d-name{text-align:center;color:var(--muted);font-weight:700;margin-bottom:12px}
+.d-type{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.d-type.vowel{background:var(--red-bg);color:var(--red)} .d-type.consonant{background:var(--blue-bg);color:var(--blue)} .d-type.sign{background:var(--gray-bg);color:var(--gray)}
+.d-box{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px}
+.d-label{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.d-laut{font-size:22px;font-weight:800}
+.d-laut small{font-size:15px;font-weight:600;color:var(--muted)}
+.d-tip{background:#fff9e3;border-color:#f5e3a3;font-size:16px}
+.d-example{display:flex;align-items:center;gap:14px}
+.d-emoji{font-size:54px;line-height:1}
+.d-ru{font-size:30px;font-weight:800;line-height:1.1}
+.d-sub{color:var(--muted);font-size:15px}
+.speak-grid{display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:center;margin:4px 0 12px}
+.speak-grid .lbl{font-weight:800;font-size:15px;color:var(--muted);padding-right:4px}
+.speak-grid .btn{min-height:50px;padding:0 10px;font-size:16px}
+
+/* Silben-Schule */
+.intro{font-size:15px}
+.lesson-h{display:flex;align-items:baseline;gap:10px}
+.lesson-h .big{font-size:28px;font-weight:800;color:var(--blue)}
+.lesson-h small{color:var(--muted);font-weight:700;font-size:14px}
+.syl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.syl-card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.syl-card:active{transform:translateY(3px);border-bottom-width:2px}
+.syl{font-size:38px;font-weight:800;line-height:1.1;white-space:nowrap}
+.syl .c{color:var(--blue);display:inline-block;margin-right:.5em;transition:margin .45s cubic-bezier(.3,1.4,.5,1)}
+.syl .v{color:var(--red);display:inline-block}
+.syl-card.merge{background:#fffbe9;border-color:#f5dc8a}
+.syl-card.merge .c{margin-right:0}
+.syl-low{font-size:20px;font-weight:700;color:var(--muted)}
+.syl-laut{font-size:13px;color:var(--muted)}
+.wchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.wchip{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;text-align:left}
+.wchip .e{font-size:26px}
+.wchip small{display:block;color:var(--muted);font-size:13px}
+
+/* Silbenbögen */
+.arcs{display:inline-flex;gap:3px;font-weight:800}
+.arc{position:relative;padding:0 2px 9px}
+.arc::after{content:"";position:absolute;left:3px;right:3px;bottom:1px;height:9px;border:2.5px solid #9aa1ad;border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%}
+
+/* Wörter */
+.wlist{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.wcard{display:grid;grid-template-columns:60px 1fr auto;gap:12px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:12px}
+.wcard.learned{background:var(--green-bg);border-color:var(--green-line)}
+.w-emoji{font-size:44px;line-height:1;width:60px;height:60px;display:grid;place-items:center;border-radius:14px;background:var(--paper)}
+.w-body{min-width:0}
+.w-ru{font-size:28px;text-align:left;line-height:1.15}
+.w-laut{color:var(--muted);font-size:15px;font-weight:700}
+.w-de{font-size:17px;font-weight:800}
+.w-note{font-size:13px;color:#8a6a00;margin-top:2px}
+.w-actions{display:flex;flex-direction:column;gap:6px}
+.ibtn{width:46px;height:42px;border-radius:12px;background:#fff;border:2px solid var(--line);font-size:19px;display:grid;place-items:center}
+.ibtn:active{background:var(--line)}
+.ibtn.check.on{background:var(--green);border-color:var(--green);color:#fff}
+
+/* Quiz */
+.qmode{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);padding:16px;margin-bottom:12px}
+.qmode:active{transform:translateY(3px);border-bottom-width:2px}
+.qmode .e{font-size:44px}
+.qmode b{font-size:19px;display:block}
+.qmode span.d{color:var(--muted);font-size:15px}
+.qmode .best{display:inline-block;margin-top:4px;font-size:13px;font-weight:800;color:#8a6a00;background:#fff6d6;border-radius:99px;padding:1px 9px}
+.qhead{display:flex;justify-content:space-between;font-weight:800;color:var(--muted);font-size:15px}
+.qprompt{text-align:center;font-size:19px;font-weight:800;margin:16px 0 10px}
+.qspeak{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:16px}
+.bigspeak{width:110px;height:110px;border-radius:50%;background:var(--blue);color:#fff;font-size:48px;display:grid;place-items:center;border:0;box-shadow:0 6px 0 #164aa8}
+.bigspeak:active{transform:translateY(4px);box-shadow:0 2px 0 #164aa8}
+.qword{text-align:center;font-size:44px;font-weight:800;line-height:1.2;margin:4px 0 6px}
+.qlaut{text-align:center;color:var(--muted);font-weight:700;min-height:24px}
+.opts{display:grid;gap:10px}
+.opts.letters{grid-template-columns:1fr 1fr}
+.opt{min-height:62px;padding:8px 12px;border-radius:16px;background:#fff;border:2px solid var(--line);border-bottom-width:5px;font-weight:800;font-size:19px}
+.opts.letters .opt{min-height:96px;font-size:44px}
+.opt:active{transform:translateY(3px);border-bottom-width:2px}
+.opt.right{background:var(--green-bg);border-color:var(--green);color:#14703c}
+.opt.wrong{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.opt.dim{opacity:.45}
+.feedback{margin-top:14px;padding:14px;border-radius:var(--r);font-weight:700;display:flex;flex-direction:column;gap:12px}
+.feedback.ok{background:var(--green-bg);border:2px solid var(--green-line)}
+.feedback.no{background:var(--red-bg);border:2px solid var(--red-line)}
+.feedback .msg{font-size:17px}
+.result{text-align:center;padding:10px 0}
+.result .medal{font-size:64px;letter-spacing:6px}
+.result h2{font-size:26px;margin:10px 0 4px}
+
+/* Toast */
+.toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 14px);transform:translate(-50%,20px);z-index:60;
+  background:var(--ink);color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+.settings h3{margin:18px 0 8px;font-size:17px}
+.settings ol{padding-left:20px;margin:6px 0}
+.settings li{margin:4px 0}
+.stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.stat:last-child{border:0}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="title"><h1 id="pageTitle">Russisch-Fibel</h1><small id="pageSub"></small></div>
+  <div class="stars" id="stars" aria-label="Sterne">⭐ <span id="starCount">0</span></div>
+  <button class="gear" data-act="settings" aria-label="Einstellungen">⚙️</button>
+</header>
+
+<div class="banner" id="voiceBanner" hidden>
+  <div class="banner-in">
+    <div id="voiceBannerText"></div>
+    <button class="banner-x" data-act="hideBanner" aria-label="Hinweis schließen">✕</button>
+  </div>
+</div>
+
+<main id="view"></main>
+
+<nav class="tabbar" aria-label="Bereiche">
+  <button class="tab" data-tab="abc"><span class="ic">🔤</span>ABC</button>
+  <button class="tab" data-tab="silben"><span class="ic">🧩</span>Silben</button>
+  <button class="tab" data-tab="woerter"><span class="ic">📖</span>Wörter</button>
+  <button class="tab" data-tab="quiz"><span class="ic">🎯</span>Quiz</button>
+</nav>
+
+<div class="sheet-wrap" id="sheetWrap" aria-hidden="true">
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:20px">Bitte JavaScript aktivieren, damit die Fibel funktioniert.</p></noscript>
+
+<script>
+'use strict';
+/* =====================================================================
+   LEKTIONSDATEN – hier kannst du die App später einfach erweitern.
+   ---------------------------------------------------------------------
+   Betonung: Ein Akzent (Zeichen U+0301, z. B. "а́") hinter dem Vokal
+   markiert die betonte Silbe. Er wird angezeigt, aber nicht vorgelesen.
+   Lautschrift: GROSS = betonte Silbe.
+   ===================================================================== */
+
+// type: 'vowel' (rot) | 'consonant' (blau) | 'sign' (grau)
+// name = russischer Buchstabenname (wird vorgelesen)
+const LETTERS = [
+  {up:'А',low:'а',type:'vowel',name:'а',sound:'a',hint:'wie in „Apfel“',tip:'Genau wie unser A – ein echter Freund!',emoji:'🍉',word:'арбу́з',laut:'ar-BUS',de:'Wassermelone'},
+  {up:'Б',low:'б',type:'consonant',name:'бэ',sound:'b',hint:'wie in „Ball“',tip:'Wie ein kleines b mit Dach obendrauf – klingt auch wie B.',emoji:'🍌',word:'бана́н',laut:'ba-NAN',de:'Banane'},
+  {up:'В',low:'в',type:'consonant',name:'вэ',sound:'w',hint:'wie in „Wolf“',tip:'Achtung, Falle! Sieht aus wie ein B, klingt aber wie ein W.',emoji:'🐺',word:'волк',laut:'wolk',de:'Wolf'},
+  {up:'Г',low:'г',type:'consonant',name:'гэ',sound:'g',hint:'wie in „Garten“',tip:'Sieht aus wie ein Galgen – G wie Galgen.',emoji:'🍄',word:'гриб',laut:'grip',de:'Pilz'},
+  {up:'Д',low:'д',type:'consonant',name:'дэ',sound:'d',hint:'wie in „Dach“',tip:'Sieht aus wie ein kleines Haus mit Füßchen – D wie Dach.',emoji:'🏠',word:'дом',laut:'dom',de:'Haus'},
+  {up:'Е',low:'е',type:'vowel',name:'е',sound:'je',hint:'wie in „jetzt“',tip:'Sieht aus wie E, sagt aber „je“ – wie am Anfang von „jetzt“.',emoji:'🦝',word:'ено́т',laut:'je-NOT',de:'Waschbär'},
+  {up:'Ё',low:'ё',type:'vowel',name:'ё',sound:'jo',hint:'wie in „Joghurt“',tip:'Das E mit zwei Pünktchen sagt „jo“ wie in Joghurt. Es ist immer betont!',emoji:'🦔',word:'ёж',laut:'josch',de:'Igel'},
+  {up:'Ж',low:'ж',type:'consonant',name:'жэ',sound:'sh',hint:'summendes „sch“ wie in „Garage“',tip:'Sieht aus wie ein Käfer mit vielen Beinchen – und summt wie das „g“ in Garage.',emoji:'🐞',word:'жук',laut:'shuk',de:'Käfer'},
+  {up:'З',low:'з',type:'consonant',name:'зэ',sound:'s',hint:'summendes s wie in „Sonne“',tip:'Sieht aus wie eine 3 – und summt wie das S in Sonne.',emoji:'🦓',word:'зе́бра',laut:'SE-bra',de:'Zebra'},
+  {up:'И',low:'и',type:'vowel',name:'и',sound:'i',hint:'wie in „Igel“',tip:'Ein gespiegeltes N – klingt aber wie I. Merke: „Im Spiegel wird N zum I.“',emoji:'🦃',word:'индю́к',laut:'in-DJUK',de:'Truthahn'},
+  {up:'Й',low:'й',type:'consonant',name:'и кра́ткое',sound:'j',hint:'kurzes j wie in „Mai“',tip:'Ein И mit Hütchen – ein ganz kurzes J, wie am Ende von „Mai“ oder „hoi“.',emoji:'🧘',word:'йо́га',laut:'JO-ga',de:'Yoga'},
+  {up:'К',low:'к',type:'consonant',name:'ка',sound:'k',hint:'wie in „Katze“',tip:'Wie unser K – ein echter Freund!',emoji:'🐈',word:'кот',laut:'kot',de:'Kater'},
+  {up:'Л',low:'л',type:'consonant',name:'эль',sound:'l',hint:'wie in „Lampe“, etwas dunkler',tip:'Sieht aus wie ein Zelt ohne Boden – L wie Lager.',emoji:'🍋',word:'лимо́н',laut:'li-MON',de:'Zitrone'},
+  {up:'М',low:'м',type:'consonant',name:'эм',sound:'m',hint:'wie in „Maus“',tip:'Wie unser M – ein echter Freund!',emoji:'🥛',word:'молоко́',laut:'ma-la-KO',de:'Milch'},
+  {up:'Н',low:'н',type:'consonant',name:'эн',sound:'n',hint:'wie in „Nase“',tip:'Achtung, Falle! Sieht aus wie H, klingt aber wie N.',emoji:'👃',word:'нос',laut:'noss',de:'Nase'},
+  {up:'О',low:'о',type:'vowel',name:'о',sound:'o',hint:'wie in „Oma“ – unbetont wie a',tip:'Wie unser O. Aber Vorsicht: Ohne Betonung klingt es wie A (молоко́ = ma-la-KO).',emoji:'🥒',word:'огуре́ц',laut:'a-gu-REZ',de:'Gurke'},
+  {up:'П',low:'п',type:'consonant',name:'пэ',sound:'p',hint:'wie in „Papa“',tip:'Sieht aus wie ein Tor oder die Zahl π – P wie Pi.',emoji:'🦜',word:'попуга́й',laut:'pa-pu-GAI',de:'Papagei'},
+  {up:'Р',low:'р',type:'consonant',name:'эр',sound:'r',hint:'gerolltes Zungen-r',tip:'Achtung, Falle! Sieht aus wie P, ist aber ein gerolltes R – wie ein Motor: rrrr!',emoji:'🐟',word:'ры́ба',laut:'RY-ba',de:'Fisch'},
+  {up:'С',low:'с',type:'consonant',name:'эс',sound:'ss',hint:'scharfes s wie in „Fuß“',tip:'Sieht aus wie C, klingt aber immer scharf wie ß – zischend wie eine Schlange.',emoji:'🐘',word:'слон',laut:'sslon',de:'Elefant'},
+  {up:'Т',low:'т',type:'consonant',name:'тэ',sound:'t',hint:'wie in „Tiger“',tip:'Wie unser T – ein echter Freund!',emoji:'🐯',word:'тигр',laut:'tigr',de:'Tiger'},
+  {up:'У',low:'у',type:'vowel',name:'у',sound:'u',hint:'wie in „Uhu“',tip:'Achtung, Falle! Sieht aus wie Y, klingt aber wie U.',emoji:'🦆',word:'у́тка',laut:'UT-ka',de:'Ente'},
+  {up:'Ф',low:'ф',type:'consonant',name:'эф',sound:'f',hint:'wie in „Fisch“',tip:'Ein Kreis mit Strich – wie zwei dicke Backen beim Pusten: fff!',emoji:'🔦',word:'фона́рь',laut:'fa-NARJ',de:'Taschenlampe'},
+  {up:'Х',low:'х',type:'consonant',name:'ха',sound:'ch',hint:'wie in „Bach“ (nie wie in „ich“)',tip:'Sieht aus wie X, klingt aber wie das „ch“ in Bach – kratzig im Hals.',emoji:'🍞',word:'хлеб',laut:'chljep',de:'Brot'},
+  {up:'Ц',low:'ц',type:'consonant',name:'цэ',sound:'z',hint:'wie in „Zahn“ (ts)',tip:'Ein Becher mit Schwänzchen – klingt wie unser Z in Zahn.',emoji:'🌸',word:'цвето́к',laut:'zwi-TOK',de:'Blume'},
+  {up:'Ч',low:'ч',type:'consonant',name:'чэ',sound:'tsch',hint:'wie in „Tschüss“',tip:'Sieht aus wie eine 4 – „tsch“ wie in Tschüss.',emoji:'🍵',word:'чай',laut:'tschai',de:'Tee'},
+  {up:'Ш',low:'ш',type:'consonant',name:'ша',sound:'sch',hint:'wie in „Schule“',tip:'Wie ein Kamm mit drei Zinken – „sch“ wie in Schule.',emoji:'🍫',word:'шокола́д',laut:'scha-ka-LAT',de:'Schokolade'},
+  {up:'Щ',low:'щ',type:'consonant',name:'ща',sound:'schtsch',hint:'langes, weiches „sch“',tip:'Ein Ш mit Schwänzchen – ein langes, weiches sch, wie in „Fischschuppe“.',emoji:'🐶',word:'щено́к',laut:'schtschi-NOK',de:'Welpe'},
+  {up:'Ъ',low:'ъ',type:'sign',name:'твёрдый знак',sound:'–',hint:'Härtezeichen, kein eigener Laut',tip:'Das Härtezeichen ist stumm. Es macht eine winzige Pause und trennt: подъе́зд = pad-JEST.',emoji:'🏢',word:'подъе́зд',laut:'pad-JEST',de:'Hauseingang'},
+  {up:'Ы',low:'ы',type:'vowel',name:'ы',sound:'y',hint:'dumpfes i',tip:'Ein Bauch mit Stock daneben. Sag „i“ und zieh die Zunge nach hinten – ein dumpfes I. Steht nie am Wortanfang.',emoji:'🧀',word:'сыр',laut:'ssyr',de:'Käse'},
+  {up:'Ь',low:'ь',type:'sign',name:'мя́гкий знак',sound:'ʲ',hint:'Weichheitszeichen, macht weich',tip:'Das Weichheitszeichen ist stumm. Es macht den Buchstaben davor weich – wie ein ganz kleines „j“ hinterher.',emoji:'🐎',word:'конь',laut:'konj',de:'Pferd'},
+  {up:'Э',low:'э',type:'vowel',name:'э',sound:'e',hint:'offenes e wie in „Ende“',tip:'Ein gespiegeltes С mit Bauchnabel – offenes E wie in Ende.',emoji:'🖥️',word:'экра́н',laut:'ek-RAN',de:'Bildschirm'},
+  {up:'Ю',low:'ю',type:'vowel',name:'ю',sound:'ju',hint:'wie in „Juli“',tip:'Ein Strich, der ein O festhält – „ju“ wie in Juli.',emoji:'👗',word:'ю́бка',laut:'JUP-ka',de:'Rock'},
+  {up:'Я',low:'я',type:'vowel',name:'я',sound:'ja',hint:'wie in „Japan“',tip:'Ein gespiegeltes R – und es sagt „ja“! Übrigens: Я heißt auch „ich“.',emoji:'🍎',word:'я́блоко',laut:'JAB-la-ka',de:'Apfel'},
+];
+
+// Silben-Schule: ein Mitlaut + Selbstlaute. Lautschrift wird automatisch erzeugt.
+// Neue Lektion = einfach ein weiteres Objekt anhängen.
+const SYLLABLE_LESSONS = [
+  {cons:'М', syllables:['МА','МО','МУ','МЫ','МИ'], words:[
+    {syl:'ма́-ма',laut:'MA-ma',de:'Mama',emoji:'👩'},{syl:'мы́-ло',laut:'MY-la',de:'Seife',emoji:'🧼'}]},
+  {cons:'П', syllables:['ПА','ПО','ПУ','ПЫ','ПИ'], words:[
+    {syl:'па́-па',laut:'PA-pa',de:'Papa',emoji:'👨'},{syl:'по-ка́',laut:'pa-KA',de:'Tschüss!',emoji:'👋'}]},
+  {cons:'Б', syllables:['БА','БО','БУ','БЫ','БИ'], words:[
+    {syl:'ба́-ба',laut:'BA-ba',de:'Oma',emoji:'👵'},{syl:'бу́-сы',laut:'BU-ssy',de:'Perlenkette',emoji:'📿'}]},
+  {cons:'В', syllables:['ВА','ВО','ВУ','ВЫ','ВИ'], words:[
+    {syl:'ва́-за',laut:'WA-sa',de:'Vase',emoji:'🏺'},{syl:'во-да́',laut:'wa-DA',de:'Wasser',emoji:'💧'}]},
+  {cons:'Д', syllables:['ДА','ДО','ДУ','ДЫ','ДИ'], words:[
+    {syl:'да',laut:'da',de:'ja',emoji:'👍'},{syl:'ды́-ня',laut:'DY-nja',de:'Honigmelone',emoji:'🍈'}]},
+  {cons:'Л', syllables:['ЛА','ЛО','ЛУ','ЛЫ','ЛИ'], words:[
+    {syl:'ла́-па',laut:'LA-pa',de:'Pfote',emoji:'🐾'},{syl:'лу-на́',laut:'lu-NA',de:'Mond',emoji:'🌙'}]},
+  {cons:'Р', syllables:['РА','РО','РУ','РЫ','РИ'], words:[
+    {syl:'ру-ка́',laut:'ru-KA',de:'Hand',emoji:'✋'},{syl:'ро́-за',laut:'RO-sa',de:'Rose',emoji:'🌹'}]},
+  {cons:'С', syllables:['СА','СО','СУ','СЫ','СИ'], words:[
+    {syl:'ли-са́',laut:'li-SSA',de:'Fuchs',emoji:'🦊'},{syl:'со-ва́',laut:'ssa-WA',de:'Eule',emoji:'🦉'}]},
+  {cons:'Н', syllables:['НА','НО','НУ','НЫ','НИ'], words:[
+    {syl:'но-га́',laut:'na-GA',de:'Bein',emoji:'🦵'},{syl:'нет',laut:'njet',de:'nein',emoji:'👎'}]},
+  {cons:'К', syllables:['КА','КО','КУ','КИ'], words:[
+    {syl:'ка́-ша',laut:'KA-scha',de:'Brei',emoji:'🥣'},{syl:'ко-ро́-ва',laut:'ka-RO-wa',de:'Kuh',emoji:'🐄'}]},
+  {cons:'Т', syllables:['ТА','ТО','ТУ','ТЫ','ТИ'], words:[
+    {syl:'ты',laut:'ty',de:'du',emoji:'👉'},{syl:'ту́-ча',laut:'TU-tscha',de:'Regenwolke',emoji:'🌧️'}]},
+];
+
+// Erste Wörter: syl = Silbentrennung mit "-" und Betonungsakzent
+const WORDS = [
+  {syl:'ма́-ма',laut:'MA-ma',de:'Mama',emoji:'👩'},
+  {syl:'па́-па',laut:'PA-pa',de:'Papa',emoji:'👨'},
+  {syl:'дом',laut:'dom',de:'Haus',emoji:'🏠'},
+  {syl:'кот',laut:'kot',de:'Kater',emoji:'🐈'},
+  {syl:'во-да́',laut:'wa-DA',de:'Wasser',emoji:'💧'},
+  {syl:'мо-ло-ко́',laut:'ma-la-KO',de:'Milch',emoji:'🥛',note:'Unbetontes о klingt wie a.'},
+  {syl:'ру-ка́',laut:'ru-KA',de:'Hand',emoji:'✋'},
+  {syl:'ок-но́',laut:'ak-NO',de:'Fenster',emoji:'🪟'},
+  {syl:'я́б-ло-ко',laut:'JAB-la-ka',de:'Apfel',emoji:'🍎'},
+  {syl:'со-ба́-ка',laut:'ssa-BA-ka',de:'Hund',emoji:'🐕'},
+  {syl:'мяч',laut:'mjatsch',de:'Ball',emoji:'⚽'},
+  {syl:'сок',laut:'ssok',de:'Saft',emoji:'🧃'},
+  {syl:'суп',laut:'ssup',de:'Suppe',emoji:'🍲'},
+  {syl:'нос',laut:'noss',de:'Nase',emoji:'👃'},
+  {syl:'ры́-ба',laut:'RY-ba',de:'Fisch',emoji:'🐟'},
+  {syl:'лу-на́',laut:'lu-NA',de:'Mond',emoji:'🌙'},
+  {syl:'со́лн-це',laut:'SSON-ze',de:'Sonne',emoji:'☀️',note:'Das л wird nicht gesprochen!'},
+  {syl:'кни́-га',laut:'KNI-ga',de:'Buch',emoji:'📖'},
+  {syl:'ма-ши́-на',laut:'ma-SCHY-na',de:'Auto',emoji:'🚗',note:'Nach ш klingt и wie ы.'},
+  {syl:'шко́-ла',laut:'SCHKO-la',de:'Schule',emoji:'🏫'},
+  {syl:'ма́ль-чик',laut:'MALJ-tschik',de:'Junge',emoji:'👦'},
+  {syl:'де́-воч-ка',laut:'DJE-watsch-ka',de:'Mädchen',emoji:'👧'},
+  {syl:'хлеб',laut:'chljep',de:'Brot',emoji:'🍞',note:'Am Wortende klingt б wie p.'},
+  {syl:'чай',laut:'tschai',de:'Tee',emoji:'🍵'},
+  {syl:'де́-ре-во',laut:'DJE-rje-wa',de:'Baum',emoji:'🌳'},
+];
+
+/* =====================================================================
+   AB HIER: APP-LOGIK
+   ===================================================================== */
+const QUIZ_LENGTH = 10;
+const RATE_NORMAL = 0.9, RATE_SLOW = 0.6;
+
+const $ = s => document.querySelector(s);
+const view = $('#view');
+const TYPE_OF = {}, SOUND_OF = {};
+LETTERS.forEach(l => { TYPE_OF[l.up] = TYPE_OF[l.low] = l.type; SOUND_OF[l.up] = SOUND_OF[l.low] = l.sound; });
+
+const noStress = s => s.replace(/́/g, '');
+const plainWord = s => noStress(s).replace(/-/g, '');
+const joinSyl = s => s.replace(/-/g, '');
+function shuffle(a){ a = [...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+// Färbt jeden Buchstaben: Vokal rot, Konsonant blau, Zeichen grau
+function colorize(str){
+  let out = '';
+  for(const ch of str){
+    if(ch === '́'){ out = out.replace(/<\/span>$/, '́</span>'); continue; }
+    const t = TYPE_OF[ch];
+    out += t ? `<span class="t-${t}">${ch}</span>` : ch;
+  }
+  return out;
+}
+// Silbenbögen wie in der Fibel
+function arcs(syl){ return `<span class="arcs">${syl.split('-').map(p => `<span class="arc">${colorize(p)}</span>`).join('')}</span>`; }
+const sylLaut = s => [...s].map(ch => SOUND_OF[ch] || '').join('');
+
+// Alle Wörter für den Wort-Check (ohne Doppelte)
+const ALL_WORDS = (() => {
+  const seen = new Set(), out = [];
+  const add = (ru, laut, de, emoji) => { const k = plainWord(ru); if(seen.has(k)) return; seen.add(k); out.push({ru, laut, de, emoji}); };
+  WORDS.forEach(w => add(joinSyl(w.syl), w.laut, w.de, w.emoji));
+  SYLLABLE_LESSONS.forEach(L => L.words.forEach(w => add(joinSyl(w.syl), w.laut, w.de, w.emoji)));
+  LETTERS.forEach(l => add(l.word, l.laut, l.de, l.emoji));
+  return out;
+})();
+
+/* ---------- Fortschritt (localStorage) ---------- */
+const STORE_KEY = 'ruFibel.v1';
+const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{letters:0, words:0}, tab:'abc', slow:false, bannerHidden:false});
+let S = loadState();
+function loadState(){
+  try{
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    const s = Object.assign(freshState(), raw || {});
+    s.best = Object.assign({letters:0, words:0}, s.best);
+    return s;
+  }catch(e){ return freshState(); }
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} }
+function addStars(n){
+  S.stars = Math.max(0, S.stars + n); save();
+  $('#starCount').textContent = S.stars;
+  if(n > 0){ const el = $('#stars'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+
+/* ---------- Sprachausgabe (Web Speech API) ---------- */
+const Speech = {
+  ok: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
+  voice: null,
+  pick(){
+    const ru = speechSynthesis.getVoices().filter(v => /^ru([-_]|$)/i.test(v.lang));
+    this.voice = ru.find(v => v.localService) || ru[0] || null;
+    if(this.voice) $('#voiceBanner').hidden = true;
+  },
+  init(){
+    if(!this.ok){ showVoiceBanner(); return; }
+    this.pick();
+    speechSynthesis.onvoiceschanged = () => this.pick();
+    setTimeout(() => { this.pick(); if(!this.voice) showVoiceBanner(); }, 2000);
+  },
+  speak(text, slow){
+    if(!this.ok){ toast('Sprachausgabe wird von diesem Browser nicht unterstützt'); return; }
+    const u = new SpeechSynthesisUtterance(plainWord(text).toLowerCase());
+    u.lang = 'ru-RU';
+    if(this.voice) u.voice = this.voice;
+    u.rate = slow ? RATE_SLOW : RATE_NORMAL;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }
+};
+function showVoiceBanner(){
+  if(S.bannerHidden) return;
+  $('#voiceBannerText').innerHTML = Speech.ok
+    ? '<b>🔇 Keine russische Stimme gefunden.</b> Die Fibel funktioniert trotzdem – zum Vorlesen brauchst du aber eine russische Stimme auf dem Gerät. <button class="link" data-act="voiceHelp">So geht’s</button>'
+    : '<b>🔇 Dieser Browser kann nicht vorlesen.</b> Probier es mit Safari (iPhone) oder Chrome (Android).';
+  $('#voiceBanner').hidden = false;
+}
+const VOICE_HELP = `
+  <h3>📱 iPhone / iPad</h3>
+  <ol><li>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen</li><li>„Russisch“ wählen und eine Stimme (z. B. Milena) laden</li><li>Fibel neu öffnen</li></ol>
+  <h3>🤖 Android</h3>
+  <ol><li>Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache)</li><li>Bei „Google Sprachausgabe“ auf ⚙️ → Sprachdaten installieren → Russisch</li><li>Fibel neu öffnen</li></ol>`;
+
+/* ---------- Toast & Bottom-Sheet ---------- */
+let toastT;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function openSheet(html){
+  $('#sheet').innerHTML = '<div class="grip"></div><button class="sheet-close" data-act="close" aria-label="Schließen">✕</button>' + html;
+  const w = $('#sheetWrap'); w.classList.add('open'); w.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet(){
+  const w = $('#sheetWrap'); w.classList.remove('open'); w.setAttribute('aria-hidden','true');
+  document.body.style.overflow = ''; openLetterIdx = -1;
+}
+
+/* ---------- 1. Alphabet ---------- */
+function renderAlphabet(){
+  const n = S.learned.length;
+  view.innerHTML = `
+    <section class="panel">
+      <div><b>${n} von ${LETTERS.length}</b> Buchstaben gelernt ${n === LETTERS.length ? '🎉' : ''}</div>
+      <div class="bar"><i style="width:${n/LETTERS.length*100}%"></i></div>
+      <div class="legend"><span><i class="dot vowel"></i>Vokal</span><span><i class="dot consonant"></i>Konsonant</span><span><i class="dot sign"></i>Zeichen</span></div>
+      <details class="key"><summary>So liest du die Lautschrift</summary>
+        <ul>
+          <li><b>GROSS</b> = betonte Silbe (ma-la-KO)</li>
+          <li><b>ss</b> = scharfes s wie in „Fuß“, <b>s</b> = summendes s wie in „Sonne“</li>
+          <li><b>sh</b> = summendes sch wie in „Garage“</li>
+          <li><b>ch</b> = wie in „Bach“, <b>z</b> = wie in „Zahn“</li>
+          <li><b>y</b> = dumpfes i (ы), <b>j</b> = wie in „ja“</li>
+          <li>Der Strich über einem Vokal (а́) zeigt die Betonung – im echten Russisch steht er nicht da.</li>
+        </ul>
+      </details>
+    </section>
+    <div class="letter-grid">
+      ${LETTERS.map((l,i) => { const done = S.learned.includes(l.up); return `
+        <button class="lcard t-${l.type}${done ? ' learned' : ''}" data-act="letter" data-i="${i}" aria-label="Buchstabe ${l.up}${done ? ', gelernt' : ''}">
+          <span class="lc-letter t-${l.type}">${l.up}${l.low}</span>
+          <span class="lc-sound">[${l.sound}]</span>
+          ${done ? '<span class="badge">✓</span>' : ''}
+        </button>`; }).join('')}
+    </div>`;
+}
+let openLetterIdx = -1;
+const TYPE_NAME = {vowel:'Vokal', consonant:'Konsonant', sign:'Zeichen'};
+function openLetter(i){
+  openLetterIdx = i;
+  const l = LETTERS[i], done = S.learned.includes(l.up);
+  openSheet(`
+    <div class="d-head">
+      <button class="navbtn" data-act="letter" data-i="${i-1}" ${i === 0 ? 'disabled' : ''} aria-label="Vorheriger Buchstabe">‹</button>
+      <div class="d-letter t-${l.type}">${l.up}${l.low}</div>
+      <button class="navbtn" data-act="letter" data-i="${i+1}" ${i === LETTERS.length-1 ? 'disabled' : ''} aria-label="Nächster Buchstabe">›</button>
+    </div>
+    <div class="d-name">Name: „${l.name}“ <span class="d-type ${l.type}">${TYPE_NAME[l.type]}</span></div>
+    <div class="d-box"><div class="d-label">Aussprache</div><div class="d-laut">[${l.sound}] <small>${l.hint}</small></div></div>
+    <div class="d-box d-tip">💡 ${l.tip}</div>
+    <div class="d-box d-example">
+      <div class="d-emoji">${l.emoji}</div>
+      <div><div class="d-ru">${colorize(l.word)}</div><div class="d-sub">[${l.laut}] · ${l.de}</div></div>
+    </div>
+    <div class="speak-grid">
+      <span class="lbl">Buchstabe</span>
+      <button class="btn primary" data-act="say" data-text="${l.name}">🔊 Normal</button>
+      <button class="btn" data-act="say" data-slow="1" data-text="${l.name}">🐢 Langsam</button>
+      <span class="lbl">Wort</span>
+      <button class="btn primary" data-act="say" data-text="${l.word}">🔊 Normal</button>
+      <button class="btn" data-act="say" data-slow="1" data-text="${l.word}">🐢 Langsam</button>
+    </div>
+    <button class="btn block ${done ? '' : 'green'}" data-act="learnLetter" data-i="${i}">${done ? '↩︎ Doch noch üben' : '✅ Habe ich gelernt'}</button>`);
+}
+function toggleLetter(i){
+  const up = LETTERS[i].up, k = S.learned.indexOf(up);
+  if(k >= 0){ S.learned.splice(k,1); addStars(-1); }
+  else{
+    S.learned.push(up); addStars(1);
+    toast(S.learned.length === LETTERS.length ? '🎉 Du kennst das ganze Alphabet!' : '⭐ +1 – super gemacht!');
+  }
+  save(); openLetter(i); renderAlphabet();
+}
+
+/* ---------- 2. Silben-Schule ---------- */
+function renderSyllables(){
+  view.innerHTML = `
+    <section class="panel intro">
+      <p><b>So geht’s:</b> Tippe auf eine Karte. Der <span class="t-consonant"><b>blaue Mitlaut</b></span> rückt zum <span class="t-vowel"><b>roten Selbstlaut</b></span> – genau wie beim Lesenlernen: „Mmm… aaa… <b>MA!</b>“</p>
+      <button class="chip ${S.slow ? 'on' : ''}" data-act="toggleSlow">🐢 Langsam vorlesen: ${S.slow ? 'an' : 'aus'}</button>
+    </section>
+    ${SYLLABLE_LESSONS.map((L,n) => { const l = LETTERS.find(x => x.up === L.cons); return `
+      <h2 class="lesson-h">Lektion ${n+1} <span class="big">${L.cons}${l ? l.low : ''}</span><small>klingt wie [${l ? l.sound : ''}]</small></h2>
+      <div class="syl-grid">
+        ${L.syllables.map(s => `
+          <button class="syl-card" data-act="syl" data-text="${s}" aria-label="Silbe ${s}">
+            <span class="syl"><span class="c">${s.slice(0,-1)}</span><span class="v">${s.slice(-1)}</span></span>
+            <span class="syl-low">${s.toLowerCase()}</span>
+            <span class="syl-laut">[${sylLaut(s)}]</span>
+          </button>`).join('')}
+      </div>
+      <div class="wchips">
+        ${L.words.map(w => `
+          <button class="wchip" data-act="say" data-text="${w.syl}" ${S.slow ? 'data-slow="1"' : ''}>
+            <span class="e">${w.emoji}</span>
+            <span><span style="font-size:22px">${arcs(w.syl)}</span><small>${w.de} · [${w.laut}]</small></span>
+          </button>`).join('')}
+      </div>`; }).join('')}`;
+}
+
+/* ---------- 3. Erste Wörter ---------- */
+function renderWords(){
+  const n = WORDS.filter(w => S.learnedWords.includes(plainWord(w.syl))).length;
+  view.innerHTML = `
+    <section class="panel">
+      <div><b>${n} von ${WORDS.length}</b> Wörtern kann ich ${n === WORDS.length ? '🎉' : ''}</div>
+      <div class="bar"><i style="width:${n/WORDS.length*100}%"></i></div>
+      <div class="legend">Tippe aufs Bild oder Wort zum Anhören · 🐢 = langsam · ✓ = kann ich</div>
+    </section>
+    <div class="wlist">
+      ${WORDS.map((w,i) => { const done = S.learnedWords.includes(plainWord(w.syl)); return `
+        <article class="wcard${done ? ' learned' : ''}">
+          <button class="w-emoji" data-act="say" data-text="${w.syl}" aria-label="Anhören">${w.emoji}</button>
+          <div class="w-body">
+            <button class="w-ru" data-act="say" data-text="${w.syl}">${arcs(w.syl)}</button>
+            <div class="w-laut">[${w.laut}]</div>
+            <div class="w-de">${w.de}</div>
+            ${w.note ? `<div class="w-note">💡 ${w.note}</div>` : ''}
+          </div>
+          <div class="w-actions">
+            <button class="ibtn" data-act="say" data-text="${w.syl}" aria-label="Normal vorlesen">🔊</button>
+            <button class="ibtn" data-act="say" data-slow="1" data-text="${w.syl}" aria-label="Langsam vorlesen">🐢</button>
+            <button class="ibtn check${done ? ' on' : ''}" data-act="learnWord" data-i="${i}" aria-label="Kann ich">✓</button>
+          </div>
+        </article>`; }).join('')}
+    </div>`;
+}
+function toggleWord(i){
+  const key = plainWord(WORDS[i].syl), k = S.learnedWords.indexOf(key);
+  if(k >= 0){ S.learnedWords.splice(k,1); addStars(-1); }
+  else{ S.learnedWords.push(key); addStars(1); toast('⭐ +1 – Wort gelernt!'); }
+  save();
+  const y = window.scrollY; renderWords(); window.scrollTo(0, y);
+}
+
+/* ---------- 4. Mini-Quiz ---------- */
+let Q = null;
+const quizLetterPool = () => {
+  const all = LETTERS.filter(l => l.type !== 'sign');
+  const learned = all.filter(l => S.learned.includes(l.up));
+  return {all, pool: learned.length >= 4 ? learned : all, usesLearned: learned.length >= 4};
+};
+function buildQuiz(mode){
+  const qs = [];
+  if(mode === 'letters'){
+    const {all, pool} = quizLetterPool();
+    let order = shuffle(pool);
+    while(order.length < QUIZ_LENGTH) order = order.concat(shuffle(pool));
+    order.slice(0, QUIZ_LENGTH).forEach(t => qs.push({t, opts: shuffle([t, ...shuffle(all.filter(x => x !== t)).slice(0,3)])}));
+  }else{
+    shuffle(ALL_WORDS).slice(0, QUIZ_LENGTH).forEach(t => {
+      const ds = [];
+      for(const x of shuffle(ALL_WORDS)){ if(x.de !== t.de && !ds.some(d => d.de === x.de)) ds.push(x); if(ds.length === 3) break; }
+      qs.push({t, opts: shuffle([t, ...ds])});
+    });
+  }
+  Q = {mode, qs, i:0, score:0, answered:null, newBest:false};
+}
+function speakQuestion(slow){
+  if(!Q || Q.i >= Q.qs.length) return;
+  const t = Q.qs[Q.i].t;
+  Speech.speak(Q.mode === 'letters' ? t.name : t.ru, slow);
+}
+function renderQuiz(){
+  if(!Q){
+    const {usesLearned} = quizLetterPool();
+    view.innerHTML = `
+      <p class="intro">Wähle ein Spiel. Jede Runde hat ${QUIZ_LENGTH} Fragen – für jede richtige Antwort gibt’s einen ⭐.</p>
+      <button class="qmode" data-act="quizStart" data-mode="letters">
+        <span class="e">🔊</span>
+        <span><b>Welcher Buchstabe?</b><span class="d">Hör genau hin und tippe den richtigen Buchstaben.</span><br>
+        <span class="best">Rekord: ${S.best.letters} / ${QUIZ_LENGTH}</span></span>
+      </button>
+      <button class="qmode" data-act="quizStart" data-mode="words">
+        <span class="e">📖</span>
+        <span><b>Wort-Check</b><span class="d">Lies und hör das russische Wort – was bedeutet es?</span><br>
+        <span class="best">Rekord: ${S.best.words} / ${QUIZ_LENGTH}</span></span>
+      </button>
+      <p class="intro" style="color:var(--muted)">${usesLearned
+        ? '✅ „Welcher Buchstabe?“ fragt nur deine gelernten Buchstaben ab.'
+        : 'Tipp: Sobald du im ABC 4 Buchstaben als „gelernt“ markiert hast, fragt „Welcher Buchstabe?“ nur diese ab.'}</p>`;
+    return;
+  }
+  if(Q.i >= Q.qs.length){
+    const s = Q.score, medal = s === QUIZ_LENGTH ? '⭐⭐⭐' : s >= 7 ? '⭐⭐' : s >= 4 ? '⭐' : '💪';
+    const msg = s === QUIZ_LENGTH ? 'Perfekt! Молоде́ц!' : s >= 7 ? 'Sehr gut gemacht!' : s >= 4 ? 'Gut – weiter so!' : 'Übung macht den Meister!';
+    view.innerHTML = `
+      <div class="result panel">
+        <div class="medal">${medal}</div>
+        <h2>${msg}</h2>
+        <p>Du hast <b>${s} von ${QUIZ_LENGTH}</b> richtig.</p>
+        ${Q.newBest ? '<p>🏆 <b>Neuer Rekord!</b></p>' : ''}
+        <div class="row" style="margin-top:14px">
+          <button class="btn primary" data-act="quizStart" data-mode="${Q.mode}">🔁 Nochmal</button>
+          <button class="btn" data-act="quizMenu">Anderes Spiel</button>
+        </div>
+      </div>`;
+    return;
+  }
+  const q = Q.qs[Q.i], a = Q.answered, answered = a !== null;
+  const isLetters = Q.mode === 'letters';
+  const optHTML = q.opts.map((o,k) => {
+    let cls = 'opt';
+    if(answered){ if(o === q.t) cls += ' right'; else if(k === a) cls += ' wrong'; else cls += ' dim'; }
+    const label = isLetters ? `${o.up}${o.low}` : o.de;
+    return `<button class="${cls}" data-act="quizAnswer" data-k="${k}" ${answered ? 'disabled' : ''}>${label}</button>`;
+  }).join('');
+  let fb = '';
+  if(answered){
+    const ok = q.opts[a] === q.t, t = q.t;
+    const detail = isLetters
+      ? `<b>${t.up}${t.low}</b> heißt „${t.name}“ und klingt wie [${t.sound}].`
+      : `${t.emoji} <b>${noStress(t.ru)}</b> [${t.laut}] = <b>${t.de}</b>`;
+    fb = `<div class="feedback ${ok ? 'ok' : 'no'}">
+      <div class="msg">${ok ? '🎉 Richtig! ⭐ +1' : '🙈 Leider nicht.'}<br>${detail}</div>
+      <button class="btn ${ok ? 'green' : 'primary'} block" data-act="quizNext">${Q.i === Q.qs.length-1 ? 'Ergebnis ansehen' : 'Weiter ➜'}</button>
+    </div>`;
+  }
+  view.innerHTML = `
+    <div class="qhead"><span>Frage ${Q.i+1} / ${QUIZ_LENGTH}</span><span>✅ ${Q.score} richtig</span></div>
+    <div class="bar"><i style="width:${(Q.i + (answered ? 1 : 0))/QUIZ_LENGTH*100}%"></i></div>
+    ${isLetters
+      ? `<div class="qprompt">Welchen Buchstaben hörst du?</div>`
+      : `<div class="qprompt">Was bedeutet das Wort?</div>
+         <div class="qword">${colorize(q.t.ru)}</div>
+         <div class="qlaut">${answered ? `[${q.t.laut}]` : ''}</div>`}
+    <div class="qspeak">
+      <button class="bigspeak" data-act="quizSay" aria-label="Nochmal anhören" ${isLetters ? '' : 'style="width:76px;height:76px;font-size:32px"'}>🔊</button>
+      <button class="btn" data-act="quizSay" data-slow="1">🐢 Langsam</button>
+    </div>
+    <div class="opts ${isLetters ? 'letters' : ''}">${optHTML}</div>
+    ${fb}
+    <button class="btn block" style="margin-top:18px;min-height:44px;font-size:15px;color:var(--muted)" data-act="quizMenu">Quiz beenden</button>`;
+}
+function answerQuiz(k){
+  if(!Q || Q.answered !== null) return;
+  Q.answered = k;
+  const q = Q.qs[Q.i];
+  if(q.opts[k] === q.t){ Q.score++; addStars(1); }
+  else if(navigator.vibrate){ navigator.vibrate(120); }
+  renderQuiz();
+}
+function nextQuestion(){
+  Q.i++; Q.answered = null;
+  if(Q.i >= Q.qs.length){
+    if(Q.score > S.best[Q.mode]){ S.best[Q.mode] = Q.score; Q.newBest = true; save(); }
+    if(Q.score >= 7) Speech.speak('Молодец!');
+  }else{
+    speakQuestion();
+  }
+  renderQuiz(); window.scrollTo(0,0);
+}
+
+/* ---------- Einstellungen ---------- */
+function openSettings(){
+  const v = Speech.voice;
+  openSheet(`<div class="settings">
+    <h2 style="margin-top:4px">⚙️ Einstellungen</h2>
+    <div class="panel">
+      <div class="stat"><span>Buchstaben gelernt</span><b>${S.learned.length} / ${LETTERS.length}</b></div>
+      <div class="stat"><span>Wörter gelernt</span><b>${S.learnedWords.length} / ${WORDS.length}</b></div>
+      <div class="stat"><span>Sterne</span><b>⭐ ${S.stars}</b></div>
+      <div class="stat"><span>Quiz-Rekorde</span><b>🔊 ${S.best.letters} · 📖 ${S.best.words}</b></div>
+    </div>
+    <h3>🔊 Stimme</h3>
+    <p>${!Speech.ok ? '⚠️ Dieser Browser unterstützt keine Sprachausgabe.' : v ? `✅ ${v.name} (${v.lang})` : '⚠️ Keine russische Stimme gefunden.'}</p>
+    <button class="btn block" data-act="say" data-text="Привет! Давай учить русский язык.">▶️ Stimme testen</button>
+    ${v ? '' : VOICE_HELP}
+    <h3>📲 Als App auf dem Handy</h3>
+    <ol>
+      <li><b>iPhone:</b> In Safari öffnen → Teilen-Symbol (□↑) → „Zum Home-Bildschirm“</li>
+      <li><b>Android:</b> In Chrome öffnen → Menü ⋮ → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“</li>
+    </ol>
+    <h3>🗑️ Fortschritt</h3>
+    <p style="color:var(--muted);font-size:15px">Dein Fortschritt wird automatisch auf diesem Gerät gespeichert.</p>
+    <button class="btn block danger" data-act="reset">Fortschritt zurücksetzen</button>
+  </div>`);
+}
+function resetAll(){
+  if(!confirm('Wirklich den gesamten Fortschritt (Buchstaben, Wörter, Sterne, Rekorde) löschen?')) return;
+  const tab = S.tab; S = freshState(); S.tab = tab; save();
+  $('#starCount').textContent = 0; Q = null;
+  closeSheet(); setTab(tab); toast('Fortschritt zurückgesetzt');
+}
+
+/* ---------- Navigation ---------- */
+const TABS = {
+  abc:    {title:'Das kyrillische ABC', sub:'Tippe auf einen Buchstaben', render:renderAlphabet},
+  silben: {title:'Silben-Schule',       sub:'Buchstaben zusammenziehen',  render:renderSyllables},
+  woerter:{title:'Erste Wörter',        sub:`${WORDS.length} Wörter für den Anfang`, render:renderWords},
+  quiz:   {title:'Mini-Quiz',           sub:'Teste dich selbst',          render:renderQuiz},
+};
+function setTab(t){
+  if(!TABS[t]) t = 'abc';
+  S.tab = t; save();
+  document.querySelectorAll('.tab').forEach(b => {
+    if(b.dataset.tab === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+  $('#pageTitle').textContent = TABS[t].title;
+  $('#pageSub').textContent = TABS[t].sub;
+  TABS[t].render();
+  window.scrollTo(0,0);
+}
+
+/* ---------- Klicks (ein zentraler Handler) ---------- */
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if(tab){ setTab(tab.dataset.tab); return; }
+  if(e.target === $('#sheetWrap')){ closeSheet(); return; }
+  const b = e.target.closest('[data-act]');
+  if(!b || b.disabled) return;
+  const d = b.dataset, i = +d.i;
+  switch(d.act){
+    case 'letter': openLetter(i); break;
+    case 'say': Speech.speak(d.text, d.slow === '1'); break;
+    case 'learnLetter': toggleLetter(i); break;
+    case 'learnWord': toggleWord(i); break;
+    case 'syl':
+      b.classList.add('merge'); Speech.speak(d.text, S.slow);
+      clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('merge'), 1600); break;
+    case 'toggleSlow': S.slow = !S.slow; save(); { const y = scrollY; renderSyllables(); scrollTo(0,y); } break;
+    case 'quizStart': buildQuiz(d.mode); renderQuiz(); speakQuestion(); window.scrollTo(0,0); break;
+    case 'quizSay': speakQuestion(d.slow === '1'); break;
+    case 'quizAnswer': answerQuiz(+d.k); break;
+    case 'quizNext': nextQuestion(); break;
+    case 'quizMenu': Q = null; renderQuiz(); break;
+    case 'settings': openSettings(); break;
+    case 'reset': resetAll(); break;
+    case 'close': closeSheet(); break;
+    case 'voiceHelp': openSheet('<div class="settings"><h2 style="margin-top:4px">🔊 Russische Stimme installieren</h2>' + VOICE_HELP + '</div>'); break;
+    case 'hideBanner': $('#voiceBanner').hidden = true; S.bannerHidden = true; save(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if(!$('#sheetWrap').classList.contains('open')) return;
+  if(e.key === 'Escape') closeSheet();
+  if(openLetterIdx >= 0 && e.key === 'ArrowRight' && openLetterIdx < LETTERS.length-1) openLetter(openLetterIdx+1);
+  if(openLetterIdx >= 0 && e.key === 'ArrowLeft' && openLetterIdx > 0) openLetter(openLetterIdx-1);
+});
+
+/* ---------- App-Icon für den Home-Bildschirm (wird gezeichnet) ---------- */
+function makeIcon(){
+  try{
+    const c = document.createElement('canvas'); c.width = c.height = 512;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1d5fd1'; g.fillRect(0,0,512,512);
+    g.fillStyle = '#fbf7ee'; g.beginPath();
+    if(g.roundRect) g.roundRect(56,56,400,400,64); else g.rect(56,56,400,400);
+    g.fill();
+    g.font = '800 250px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#d62839'; g.fillText('А', 190, 275);
+    g.fillStyle = '#1d5fd1'; g.fillText('б', 330, 275);
+    const png = c.toDataURL('image/png');
+    $('#appleIcon').href = png; $('#favIcon').href = png;
+    const manifest = {name:'Russisch-Fibel', short_name:'Fibel', start_url:location.href.split('#')[0], display:'standalone',
+      background_color:'#fbf7ee', theme_color:'#fbf7ee', icons:[{src:png, sizes:'512x512', type:'image/png', purpose:'any'}]};
+    $('#manifestLink').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
+  }catch(e){}
+}
+
+/* ---------- Start ---------- */
+$('#starCount').textContent = S.stars;
+makeIcon();
+Speech.init();
+setTab(S.tab);
+</script>
+</body>
+</html>
