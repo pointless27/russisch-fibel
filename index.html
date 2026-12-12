@@ -12,9 +12,9 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="format-detection" content="telephone=no">
 <title>Russisch-Fibel</title>
-<link rel="apple-touch-icon" id="appleIcon">
-<link rel="icon" id="favIcon">
-<link rel="manifest" id="manifestLink">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
 <!-- Schriften mit kyrillischen Zeichen (ohne Internet greifen System-Schriften) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1907,30 +1907,9 @@ document.addEventListener('input', e => {
   else if(cyr) typeKey(cyr.slice(-1));
 });
 
-/* ---------- App-Icon für den Home-Bildschirm ---------- */
-function makeIcon(){
-  try{
-    const c = document.createElement('canvas'); c.width = c.height = 512;
-    const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0,0,512,512); grd.addColorStop(0,'#22396a'); grd.addColorStop(1,'#15213b');
-    g.fillStyle = grd; g.fillRect(0,0,512,512);
-    g.font = '800 270px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = '#ffffff'; g.fillText('А', 196, 270);
-    g.fillStyle = '#ff8a94'; g.fillText('б', 340, 270);
-    g.fillStyle = '#f2b430'; g.fillRect(96, 410, 320, 14);
-    const png = c.toDataURL('image/png');
-    $('#appleIcon').href = png; $('#favIcon').href = png;
-    const manifest = {name:'Russisch-Fibel', short_name:'Fibel', start_url:location.href.split('#')[0], display:'standalone',
-      background_color:'#f1f4fa', theme_color:'#ffffff', icons:[{src:png, sizes:'512x512', type:'image/png', purpose:'any'}]};
-    $('#manifestLink').href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
-  }catch(e){}
-}
-
 /* ---------- Start ---------- */
 applyTheme();
 updateHeader();
-makeIcon();
 Speech.init();
 setTab(S.tab);
 </script>
