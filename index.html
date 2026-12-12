@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- PWA / Home-Bildschirm -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,11 +28,34 @@
   --gray:#8a93a3; --gray-soft:#eef0f4; --gray-line:#d6dbe4;
   --gold:#f2b430; --gold-soft:#fff5d9; --gold-line:#f3d98c;
   --green:#169a55; --green-soft:#e2f6ea; --green-line:#9fd9b8;
+  --c-vowel:var(--red); --c-cons:var(--blue); --c-sign:var(--gray);
+  --red-ink:#d42a39; --green-ink:#0f6a39; --gold-ink:#8a6200; --fire-bg:#fff0e6; --fire-ink:#b4450a;
+  --glass:rgba(255,255,255,.92); --locked:#f7f8fb; --locked-ink:#9aa3b5; --star-off:#d8dde7;
+  --rail:#c5cee0; --rail-2:#b3bdd2; --arc:#a3acbd; --rule:#cfd9ee; --ph:#b7bfcd; --grip:#cfd6e3;
+  --banner:#fff6d6; --seen:#f6fcf8; --soft-white:rgba(255,255,255,.85); --btn-dark:#15213b;
   --r:22px; --nav-h:68px;
   --shadow:0 1px 0 rgba(21,33,59,.04), 0 8px 24px rgba(21,33,59,.07);
   --font:"Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --display:"Unbounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --hand:"Marck Script", "Segoe Script", "Snell Roundhand", cursive;
+  color-scheme:light;
+}
+/* ---------- Dunkelmodus ---------- */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0e1422; --surface:#182033; --ink:#e9eef8; --ink-2:#c5cddd; --muted:#9aa4ba; --line:#28334d;
+  --navy:#26396a; --navy-2:#30477e;
+  --red:#ec4554; --red-soft:#3a1b25; --red-line:#6b2c39;
+  --blue:#3d79ee; --blue-soft:#17274a; --blue-line:#2d4783;
+  --gray:#9aa3b5; --gray-soft:#222a3c; --gray-line:#37415a;
+  --gold:#f2b430; --gold-soft:#30270f; --gold-line:#6a5420;
+  --green:#21ab63; --green-soft:#10301f; --green-line:#1f6a43;
+  --c-vowel:#ff7f8a; --c-cons:#82a9ff; --c-sign:#a7b0c2;
+  --red-ink:#ff8a94; --green-ink:#62d89a; --gold-ink:#f6cf6f; --fire-bg:#3a2216; --fire-ink:#ffa064;
+  --glass:rgba(19,26,42,.9); --locked:#131a2a; --locked-ink:#5f6a82; --star-off:#3a4459;
+  --rail:#34405a; --rail-2:#45526e; --arc:#56627c; --rule:#2c3954; --ph:#58637c; --grip:#3a4560;
+  --banner:#30270f; --seen:#13291f; --soft-white:rgba(40,51,77,.9);
+  --shadow:0 1px 0 rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);overflow-x:hidden}
@@ -44,11 +67,11 @@ h1,h2,h3{margin:0}
 p{margin:0 0 10px}
 
 /* Farben wie in der Grundschule */
-.t-vowel{color:var(--red)} .t-consonant{color:var(--blue)} .t-sign{color:var(--gray)}
+.t-vowel{color:var(--c-vowel)} .t-consonant{color:var(--c-cons)} .t-sign{color:var(--c-sign)}
 
 /* ---------- Kopfzeile ---------- */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;
-  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:rgba(255,255,255,.92);
+  padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--glass);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
 .logo{flex:none;width:38px;height:38px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;
@@ -57,8 +80,8 @@ p{margin:0 0 10px}
 .brand h1{font-family:var(--display);font-size:17px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand small{display:block;color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat-pill{display:flex;align-items:center;gap:3px;border-radius:999px;padding:5px 10px;font-weight:900;font-size:15px;flex:none}
-.stat-pill.fire{background:#fff0e6;color:#d2550f}
-.stat-pill.star{background:var(--gold-soft);color:#9a6a00}
+.stat-pill.fire{background:var(--fire-bg);color:var(--fire-ink)}
+.stat-pill.star{background:var(--gold-soft);color:var(--gold-ink)}
 .stat-pill.bump{animation:bump .5s}
 @keyframes bump{40%{transform:scale(1.25)}}
 .gear{width:42px;height:42px;border-radius:12px;font-size:21px;display:grid;place-items:center;flex:none}
@@ -68,10 +91,10 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 /* ---------- Untere Navigation ---------- */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);
   height:calc(var(--nav-h) + env(safe-area-inset-bottom));padding:7px 8px env(safe-area-inset-bottom);
-  background:rgba(255,255,255,.96);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+  background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:16px;margin:0 3px;font-size:12px;font-weight:800;color:var(--muted)}
 .tab .ic{font-size:23px;line-height:1.1;filter:grayscale(1);opacity:.65}
-.tab[aria-current="page"]{color:var(--navy);background:var(--blue-soft)}
+.tab[aria-current="page"]{color:var(--ink);background:var(--blue-soft)}
 .tab[aria-current="page"] .ic{filter:none;opacity:1}
 
 /* ---------- Bausteine ---------- */
@@ -79,11 +102,11 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .sec-h{font-family:var(--display);font-size:16px;font-weight:700;margin:26px 2px 12px}
 .kicker{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 20px;border-radius:16px;
-  font-weight:900;font-size:17px;background:#fff;border:2px solid var(--line);border-bottom-width:5px}
+  font-weight:900;font-size:17px;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px}
 .btn.primary{background:var(--blue);color:#fff;border-color:#1a4fb6}
 .btn.green{background:var(--green);color:#fff;border-color:#0f7a42}
 .btn.red{background:var(--red);color:#fff;border-color:#b31f2c}
-.btn.gold{background:var(--gold);color:var(--navy);border-color:#c98f12}
+.btn.gold{background:var(--gold);color:var(--btn-dark);border-color:#c98f12}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--muted);min-height:44px}
 .btn.block{display:flex;width:100%}
 .btn:disabled{background:var(--gray-soft);color:var(--muted);border-color:var(--gray-line)}
@@ -104,14 +127,14 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 
 /* Prof. Bukwin */
 .prof{display:flex;gap:12px;align-items:flex-start;background:var(--gold-soft);border:2px solid var(--gold-line);border-radius:var(--r);padding:14px;margin-top:14px;font-size:16px}
-.prof-ava{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:26px;box-shadow:0 2px 0 var(--gold-line)}
-.prof b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#8a6200}
+.prof-ava{flex:none;width:46px;height:46px;border-radius:50%;background:var(--surface);display:grid;place-items:center;font-size:26px;box-shadow:0 2px 0 var(--gold-line)}
+.prof b{display:block;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--gold-ink)}
 
 /* Silbenbögen */
 .arcs{display:inline-flex;flex-wrap:wrap;gap:0 .3em;font-weight:900}
 .aw{display:inline-flex;gap:3px;white-space:nowrap}
 .arc{position:relative;padding:0 2px .32em;border-radius:8px;transition:background-color .15s}
-.arc::after{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:.3em;border:2.5px solid #a3acbd;border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%;transition:border-color .15s}
+.arc::after{content:"";position:absolute;left:3px;right:3px;bottom:2px;height:.3em;border:2.5px solid var(--arc);border-top:0;border-radius:0 0 50% 50%/0 0 100% 100%;transition:border-color .15s}
 .arc.hl{background:var(--gold-soft)}
 .arc.hl::after{border-color:var(--gold)}
 
@@ -122,6 +145,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
     radial-gradient(circle at 60% 70%, rgba(255,255,255,.12) 0 1px, transparent 1.5px) 0 0/22px 22px,
     linear-gradient(160deg,#22396a 0%,#15213b 70%);
   box-shadow:0 14px 34px rgba(21,33,59,.25)}
+html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px rgba(0,0,0,.35)}
 .hero-top{display:flex;gap:12px;align-items:flex-start}
 .hero-hi{font-family:var(--display);font-size:24px;font-weight:800}
 .hero-t{color:#c9d5ee;font-weight:700;font-size:15px;margin-top:2px}
@@ -138,14 +162,14 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
   background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 3px,transparent 3px 10px);border-top:2px solid rgba(255,255,255,.4);border-bottom:2px solid rgba(255,255,255,.4)}
 .track-fill{position:absolute;left:0;top:50%;height:8px;margin-top:-4px;border-radius:9px;background:var(--gold);transition:width .8s}
 .track-train{position:absolute;top:50%;font-size:26px;transform:translate(-50%,-58%) scaleX(-1);transition:left .8s;filter:drop-shadow(0 3px 2px rgba(0,0,0,.3))}
-.btn.cta{width:100%;min-height:60px;font-size:18px;background:var(--gold);color:var(--navy);border-color:#c98f12}
+.btn.cta{width:100%;min-height:60px;font-size:18px;background:var(--gold);color:var(--btn-dark);border-color:#c98f12}
 
 .route{position:relative;display:flex;flex-direction:column;gap:14px}
 .station{display:grid;grid-template-columns:54px 1fr;gap:12px;position:relative}
 .station::before{content:"";position:absolute;left:21px;top:0;bottom:-14px;width:12px;
-  background:repeating-linear-gradient(180deg,#c5cee0 0 3px,transparent 3px 9px);border-left:2.5px solid #b3bdd2;border-right:2.5px solid #b3bdd2}
+  background:repeating-linear-gradient(180deg,var(--rail) 0 3px,transparent 3px 9px);border-left:2.5px solid var(--rail-2);border-right:2.5px solid var(--rail-2)}
 .station:last-child::before{bottom:auto;height:30px}
-.station.done::before{border-color:var(--gold);background:repeating-linear-gradient(180deg,#f3d98c 0 3px,transparent 3px 9px)}
+.station.done::before{border-color:var(--gold);background:repeating-linear-gradient(180deg,var(--gold-line) 0 3px,transparent 3px 9px)}
 .node{position:relative;z-index:1;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:24px;
   background:var(--gray-soft);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--gray-line)}
 .station.done .node{background:var(--gold);box-shadow:0 0 0 2px #d99b16;font-size:22px}
@@ -153,24 +177,24 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 @keyframes nodePulse{50%{box-shadow:0 0 0 2px #b31f2c,0 0 0 10px rgba(224,48,63,.18)}}
 .st-card{text-align:left;width:100%;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:14px;border:2px solid transparent}
 .station.current .st-card{border-color:var(--red-line)}
-.station.locked .st-card{background:#f7f8fb;box-shadow:none;border:2px dashed var(--line)}
+.station.locked .st-card{background:var(--locked);box-shadow:none;border:2px dashed var(--line)}
 .st-kicker{font-size:12px;font-weight:900;color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
 .st-city{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.15;margin-top:2px}
 .st-city small{font-family:var(--font);font-size:14px;color:var(--muted);font-weight:800;margin-left:6px}
 .st-title{font-weight:900;margin:4px 0 8px;color:var(--ink-2)}
-.station.locked .st-city,.station.locked .st-title{color:#9aa3b5}
+.station.locked .st-city,.station.locked .st-title{color:var(--locked-ink)}
 .st-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:900;font-size:15px}
 .st-stars{color:var(--gold);font-size:19px;letter-spacing:2px}
-.st-stars .off{color:#d8dde7}
+.st-stars .off{color:var(--star-off)}
 .st-go{margin-left:auto;color:var(--red)}
 .station.locked .lchip{opacity:.45}
 
 /* ---------- ABC ---------- */
-.name-card{background:linear-gradient(135deg,#fff 0%,#f6f8ff 100%)}
-.name-in{width:100%;margin-top:10px;font:inherit;font-size:18px;font-weight:800;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.name-card{background:linear-gradient(135deg,var(--surface) 40%,var(--blue-soft) 160%)}
+.name-in{width:100%;margin-top:10px;font:inherit;font-size:18px;font-weight:800;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
 .name-out{display:flex;align-items:center;gap:10px;margin-top:12px;min-height:48px}
 .name-out .ru{flex:1;font-size:30px;font-weight:900;line-height:1.1;word-break:break-word}
-.name-out .ph{color:#b7bfcd;font-size:18px;font-weight:800}
+.name-out .ph{color:var(--ph);font-size:18px;font-weight:800}
 .letter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:14px}
 .lcard{position:relative;aspect-ratio:1/1.05;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);border:2px solid transparent;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
@@ -193,7 +217,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .w-de{font-weight:900}
 .w-btns{display:flex;flex-direction:column;gap:6px}
 .intl{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;background:var(--green-soft);color:var(--green);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
-.locked-group{display:flex;align-items:center;gap:12px;background:#f7f8fb;border:2px dashed var(--line);border-radius:20px;padding:14px;color:var(--muted);font-weight:800}
+.locked-group{display:flex;align-items:center;gap:12px;background:var(--locked);border:2px dashed var(--line);border-radius:20px;padding:14px;color:var(--muted);font-weight:800}
 
 /* ---------- Training ---------- */
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -201,8 +225,8 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .tile .e{font-size:34px}
 .tile b{font-size:17px;line-height:1.2}
 .tile span{font-size:14px;color:var(--muted);font-weight:700;line-height:1.3}
-.tile .rec{margin-top:auto;font-size:12px;font-weight:900;color:#8a6200;background:var(--gold-soft);border-radius:99px;padding:2px 9px;align-self:flex-start}
-.tile:disabled{opacity:.55;box-shadow:none;border:2px dashed var(--line);background:#f7f8fb}
+.tile .rec{margin-top:auto;font-size:12px;font-weight:900;color:var(--gold-ink);background:var(--gold-soft);border-radius:99px;padding:2px 9px;align-self:flex-start}
+.tile:disabled{opacity:.55;box-shadow:none;border:2px dashed var(--line);background:var(--locked)}
 
 /* ---------- Bottom-Sheet ---------- */
 .sheet-wrap{position:fixed;inset:0;z-index:50;background:rgba(15,22,40,.5);display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
@@ -210,18 +234,18 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .sheet{position:relative;width:100%;max-width:640px;max-height:94vh;max-height:94dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
   background:var(--bg);border-radius:28px 28px 0 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .sheet-wrap.open .sheet{transform:none}
-.grip{width:44px;height:5px;border-radius:9px;background:#cfd6e3;margin:0 auto 10px}
-.sheet-x{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.85);font-size:18px;display:grid;place-items:center;box-shadow:var(--shadow)}
+.grip{width:44px;height:5px;border-radius:9px;background:var(--grip);margin:0 auto 10px}
+.sheet-x{position:absolute;top:10px;right:10px;z-index:2;width:44px;height:44px;border-radius:50%;background:var(--soft-white);font-size:18px;display:grid;place-items:center;box-shadow:var(--shadow)}
 .sheet-nav{display:flex;align-items:center;gap:10px;margin-top:14px}
 .sheet-nav .ibtn{width:54px;height:54px;font-size:24px;font-weight:900}
 .sheet-nav .btn{flex:1}
 
 /* ---------- Buchstaben-Karte ---------- */
 .lc-hero{position:relative;border-radius:26px;padding:18px 16px 16px;text-align:center;overflow:hidden}
-.lc-hero.vowel{background:linear-gradient(160deg,#fff 0%,var(--red-soft) 100%);box-shadow:inset 0 0 0 2px var(--red-line)}
-.lc-hero.consonant{background:linear-gradient(160deg,#fff 0%,var(--blue-soft) 100%);box-shadow:inset 0 0 0 2px var(--blue-line)}
-.lc-hero.sign{background:linear-gradient(160deg,#fff 0%,var(--gray-soft) 100%);box-shadow:inset 0 0 0 2px var(--gray-line)}
-.lc-tag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px;background:#fff}
+.lc-hero.vowel{background:linear-gradient(160deg,var(--surface) 0%,var(--red-soft) 100%);box-shadow:inset 0 0 0 2px var(--red-line)}
+.lc-hero.consonant{background:linear-gradient(160deg,var(--surface) 0%,var(--blue-soft) 100%);box-shadow:inset 0 0 0 2px var(--blue-line)}
+.lc-hero.sign{background:linear-gradient(160deg,var(--surface) 0%,var(--gray-soft) 100%);box-shadow:inset 0 0 0 2px var(--gray-line)}
+.lc-tag{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:99px;background:var(--surface)}
 .lc-glyph{display:block;margin:10px auto 0;padding-bottom:.12em;font-family:var(--display);font-weight:800;font-size:96px;line-height:1.15;letter-spacing:-.02em}
 .lc-glyph span{font-size:.62em;margin-left:.08em}
 .lc-name{font-weight:800;color:var(--ink-2);margin:2px 0 12px}
@@ -232,8 +256,8 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .lbl{font-size:11px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
 .lc-sound .big{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.2}
 .lc-sound .small,.small{font-size:14px;color:var(--ink-2);font-weight:700;line-height:1.3}
-.lc-hand .hand{font-family:var(--hand);font-size:46px;line-height:1.15;color:var(--navy);
-  background:repeating-linear-gradient(180deg,transparent 0 21px,#cfd9ee 21px 22px);padding:0 4px}
+.lc-hand .hand{font-family:var(--hand);font-size:46px;line-height:1.15;color:var(--ink);
+  background:repeating-linear-gradient(180deg,transparent 0 21px,var(--rule) 21px 22px);padding:0 4px}
 .lc-hand .small{font-size:12px;color:var(--muted)}
 .lc-tip{display:flex;gap:12px;align-items:flex-start;margin-top:10px;background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold-line)}
 .lc-tip .ic{font-size:26px;line-height:1}
@@ -279,7 +303,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .syl-card.merge .syl{letter-spacing:0;margin-right:0}
 .syl-card .lo{font-size:18px;font-weight:800;color:var(--muted)}
 .syl-card .la{font-size:12px;color:var(--muted);font-weight:800}
-.syl-card.seen{border-color:var(--green-line);background:#f6fcf8}
+.syl-card.seen{border-color:var(--green-line);background:var(--seen)}
 .syl-card.seen::after{content:"✓";position:absolute;top:6px;right:8px;color:var(--green);font-weight:900;font-size:14px}
 
 .decode{text-align:center;padding:26px 16px 18px}
@@ -291,7 +315,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .reveal .em{font-size:64px;line-height:1.1}
 .reveal .de{font-family:var(--display);font-size:22px;font-weight:700;margin-top:4px}
 .reveal .la{color:var(--muted);font-weight:800}
-.reveal .note{display:inline-block;margin-top:8px;background:var(--gold-soft);border-radius:12px;padding:6px 10px;font-size:14px;font-weight:800;color:#7a5600}
+.reveal .note{display:inline-block;margin-top:8px;background:var(--gold-soft);border-radius:12px;padding:6px 10px;font-size:14px;font-weight:800;color:var(--gold-ink)}
 @keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:none;opacity:1}}
 
 /* Quiz */
@@ -306,8 +330,8 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .opt.glyph{min-height:96px;font-family:var(--display);font-size:38px;font-weight:700}
 .opt.ru{font-size:26px}
 .opt small{display:block;font-size:13px;color:var(--muted);font-weight:700}
-.opt.right{background:var(--green-soft);border-color:var(--green);color:#0f6a39}
-.opt.wrong{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+.opt.right{background:var(--green-soft);border-color:var(--green);color:var(--green-ink)}
+.opt.wrong{background:var(--red-soft);border-color:var(--red);color:var(--red-ink)}
 .opt.dim{opacity:.4}
 .fb{margin-top:14px;padding:14px 16px;border-radius:20px;font-weight:800;animation:pop .3s ease}
 .fb.ok{background:var(--green-soft);border:2px solid var(--green-line)}
@@ -334,9 +358,9 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
   background:var(--navy);color:#fff;padding:12px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;pointer-events:none;transition:.25s;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .banner{max-width:640px;margin:12px auto 0;padding:0 16px}
-.banner-in{display:flex;gap:10px;align-items:flex-start;background:#fff6d6;border:2px solid var(--gold-line);border-radius:var(--r);padding:12px 12px 12px 14px;font-size:15px}
+.banner-in{display:flex;gap:10px;align-items:flex-start;background:var(--banner);border:2px solid var(--gold-line);border-radius:var(--r);padding:12px 12px 12px 14px;font-size:15px}
 .banner-in div{flex:1}
-.link{color:var(--blue);font-weight:900;text-decoration:underline}
+.link{color:var(--c-cons);font-weight:900;text-decoration:underline}
 .banner-x{width:32px;height:32px;border-radius:8px;flex:none}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden}
 .confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
@@ -348,7 +372,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .stat{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .stat:last-child{border:0}
 details.key{margin-top:10px;font-size:15px}
-details.key summary{font-weight:900;color:var(--blue);cursor:pointer;padding:4px 0}
+details.key summary{font-weight:900;color:var(--c-cons);cursor:pointer;padding:4px 0}
 details.key ul{margin:6px 0 0;padding-left:20px}
 details.key li{margin:3px 0}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
@@ -361,8 +385,81 @@ button.speaking{box-shadow:0 0 0 4px rgba(37,99,217,.45);animation:speakPulse 1s
 button.tap{animation:tapPop .3s ease}
 @keyframes tapPop{0%{transform:scale(1)}35%{transform:scale(.88)}100%{transform:scale(1)}}
 
+/* ---------- Heute-Karte, Quiz-Karte, Auswahl ---------- */
+.today{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:14px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;border:2px solid var(--blue-line)}
+.today.ok{border-color:var(--green-line)}
+.today .ic{font-size:30px;line-height:1;flex:none}
+.today b{display:block;font-size:17px;line-height:1.25}
+.today .s{display:block;font-size:14px;color:var(--muted);font-weight:700;margin-top:2px}
+.today .go{margin-left:auto;flex:none;font-weight:900;color:var(--c-cons)}
+.today.ok .go{color:var(--green-ink)}
+.quiz-card{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,var(--blue-soft),var(--surface) 75%);border:2px solid var(--blue-line)}
+.quiz-card .qc-ic{font-size:40px;line-height:1;flex:none}
+.quiz-card b{display:block;font-family:var(--display);font-size:17px;font-weight:700}
+.quiz-card .d{display:block;font-size:14px;color:var(--muted);font-weight:700;margin-top:2px;line-height:1.3}
+.quiz-card .btn{flex:none;min-height:48px;margin-left:auto;padding:0 16px}
+@media (max-width:360px){.quiz-card{flex-wrap:wrap}.quiz-card .btn{width:100%}}
+.choices{display:grid;gap:8px;margin:6px 0 4px}
+.choice{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px 14px}
+.choice.sel{border-color:var(--blue);background:var(--blue-soft)}
+.choice .e{font-size:28px;line-height:1;flex:none}
+.choice b{display:block;font-size:16px}
+.choice .d{display:block;font-size:14px;color:var(--muted);font-weight:700;line-height:1.3}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--gray-soft);margin:6px 0}
+.seg button{flex:1;min-height:42px;border-radius:10px;font-weight:900;font-size:14px;color:var(--muted);padding:0 6px;line-height:1.2}
+.seg button.sel{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.seg button:disabled{opacity:.45}
+.setup .lbl{margin-top:16px}
+.str{display:inline-flex;gap:3px;margin-top:4px}
+.str i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.str i.on{background:var(--green)}
+.srs-line{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px;font-size:14px;font-weight:800;color:var(--muted)}
+.srs-line .str{margin:0}
+.lc-conf{margin-top:10px}
+.lc-conf .lchips{margin-top:6px}
+.lc-conf .lchip{min-width:54px;font-size:20px}
+.weak .lchips{margin:10px 0 12px}
+.center{text-align:center}
+
+/* ---------- Tipp- & Benenn-Aufgaben ---------- */
+.q-sound{font-family:var(--display);font-size:52px;font-weight:800;line-height:1.1}
+.q-hint{font-weight:800;color:var(--ink-2);text-align:center}
+.q-glyph.hand{font-family:var(--hand);font-weight:400;font-size:104px;line-height:1.2}
+.form-tag{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-ink);background:var(--gold-soft);border-radius:99px;padding:3px 10px}
+.typed{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:72px;padding:6px 14px;border-radius:20px;background:var(--surface);border:2px solid var(--line);font-family:var(--display);font-size:40px;font-weight:700;line-height:1.1;word-break:break-all}
+.typed.word{font-family:var(--font);font-weight:900;font-size:32px;letter-spacing:.03em}
+.typed .ph{font-family:var(--font);font-size:16px;font-weight:800;color:var(--ph);letter-spacing:0}
+.typed .caret{display:inline-block;width:3px;height:.9em;margin-left:4px;border-radius:2px;background:var(--blue);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.typed.ok{border-color:var(--green);background:var(--green-soft)}
+.typed.no{border-color:var(--red);background:var(--red-soft);color:var(--red-ink);text-decoration:line-through;text-decoration-thickness:3px}
+.kbd{display:flex;flex-direction:column;gap:6px;margin-top:14px;user-select:none;-webkit-user-select:none}
+.krow{display:flex;gap:4px;justify-content:center}
+.kkey{flex:1 1 0;min-width:0;max-width:50px;height:52px;border-radius:11px;background:var(--surface);border:1.5px solid var(--line);border-bottom-width:4px;font-size:22px;font-weight:800;display:grid;place-items:center;padding:0}
+.kkey.dim{opacity:.35}
+.kkey.glow{opacity:1;background:var(--green-soft);border-color:var(--green);color:var(--green-ink);animation:keyGlow .9s ease-in-out 3}
+@keyframes keyGlow{50%{box-shadow:0 0 0 6px rgba(22,154,85,.28)}}
+.kkey.bad{opacity:1;background:var(--red-soft);border-color:var(--red)}
+.kkey.wide{flex:none;max-width:none;padding:0 22px;font-size:16px;font-weight:900}
+.kbd-note{font-size:13px;color:var(--muted);font-weight:700;text-align:center;margin-top:8px}
+.diff{font-size:30px;font-weight:900;letter-spacing:.04em;margin:4px 0 6px}
+.diff .dm{color:var(--green-ink)}
+.diff .dx{color:var(--red-ink);background:var(--red-soft);border-radius:6px;box-shadow:inset 0 -3px 0 var(--red)}
+.fb.info{background:var(--blue-soft);border:2px solid var(--blue-line)}
+.fb .row{justify-content:center;align-items:center;margin-top:12px}
+.p-type{max-width:640px;margin:0 auto 10px}
+.p-type input{width:100%;font:inherit;font-size:22px;font-weight:900;padding:12px 14px;border-radius:14px;border:2px solid var(--blue-line);background:var(--bg);color:var(--ink)}
+.done-miss{margin-top:16px;text-align:left}
+.done-miss .lchips{margin-top:8px}
+
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<script>
+/* Design sofort setzen (kein weißes Aufblitzen im Dunkelmodus) */
+try{var _t=(JSON.parse(localStorage.getItem('ruFibel.v1')||'{}')||{}).theme||'auto';
+if(_t==='auto')_t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+</script>
 </head>
 <body>
 
@@ -399,7 +496,10 @@ button.tap{animation:tapPop .3s ease}
     <div class="p-prog"><div class="p-lab" id="pLab"></div><div class="bar"><i id="pFill"></i></div></div>
   </div>
   <div class="p-body" id="pBody"></div>
-  <div class="p-foot"><div class="p-foot-in" id="pFoot"></div></div>
+  <div class="p-foot">
+    <div class="p-type" id="pType" hidden><input id="typeIn" lang="ru" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Antwort tippen"></div>
+    <div class="p-foot-in" id="pFoot"></div>
+  </div>
 </section>
 
 <div class="sheet-wrap" id="sheetWrap" aria-hidden="true">
@@ -597,6 +697,29 @@ const BONUS_WORDS = [
   {syl:'де́-ре-во',laut:'DJE-rje-wa',de:'Baum',emoji:'🌲'},
 ];
 
+// Verwechslungsgefahr: ähnlich aussehende oder klingende Buchstaben
+const CONFUSE = {'Ш':['Щ'],'Щ':['Ш','Ц'],'Ц':['Щ'],'Е':['Ё','Э'],'Ё':['Е'],'Э':['Е','З'],'З':['Э'],'И':['Й','Ы'],'Й':['И'],
+  'Ы':['И','Ь'],'Ь':['Ъ','Ы'],'Ъ':['Ь'],'Б':['В'],'В':['Б'],'Ч':['Ц','Ш'],'Ж':['Ш','З'],'С':['З']};
+
+// Tipp des Tages von Prof. Буквин (wechselt täglich)
+const PROF_TIPS = [
+  'Ein Buchstabe pro Tag ist besser als zehn am Wochenende. Kurz, aber regelmäßig – dein 🔥 zählt mit!',
+  'Sprich alles laut mit! Wer laut liest, behält Buchstaben viel besser.',
+  'Die 🔁 Wiederholung holt Buchstaben genau dann zurück, wenn du sie fast vergessen hättest. So landen sie im Langzeitgedächtnis.',
+  'Russisch schreibt man fast so, wie man es spricht. Wer die 33 Buchstaben kann, kann jedes Wort vorlesen!',
+  'Fehler sind Fahrkarten zum Lernen. Nach jeder Trainingsrunde kannst du deine Fehler gezielt nochmal üben.',
+  'Im 🎲 ABC-Quiz tippst du Buchstaben auf einer russischen Tastatur – so lernst du das Layout ganz nebenbei.',
+  'Achte auf die Betonung (а́): Unbetontes о klingt wie a – молоко́ spricht man „ma-la-KO“.',
+  'Die Schreibschrift sieht anders aus: т wird zu m, д zu g, и zu u. Im Quiz „Benennen“ kommt sie auch dran!',
+];
+
+// Russische Tastatur (ЙЦУКЕН). ё und ъ liegen am Handy auf langem Druck – hier stehen sie außen in Reihe 3.
+const KBD_ROWS = ['йцукенгшщзх', 'фывапролджэ', 'ёячсмитьбюъ'];
+// Physische Taste → russischer Buchstabe: So kann man am Computer auch ohne russisches Layout tippen.
+const CODE_MAP = {Backquote:'ё',KeyQ:'й',KeyW:'ц',KeyE:'у',KeyR:'к',KeyT:'е',KeyY:'н',KeyU:'г',KeyI:'ш',KeyO:'щ',KeyP:'з',BracketLeft:'х',BracketRight:'ъ',
+  KeyA:'ф',KeyS:'ы',KeyD:'в',KeyF:'а',KeyG:'п',KeyH:'р',KeyJ:'о',KeyK:'л',KeyL:'д',Semicolon:'ж',Quote:'э',
+  KeyZ:'я',KeyX:'ч',KeyC:'с',KeyV:'м',KeyB:'и',KeyN:'т',KeyM:'ь',Comma:'б',Period:'ю'};
+
 /* =====================================================================
    AB HIER: APP-LOGIK
    ===================================================================== */
@@ -605,8 +728,8 @@ const RATE_NORMAL = 0.9, RATE_SLOW = 0.5, RATE_SYL = 0.55;
 
 const $ = s => document.querySelector(s);
 const view = $('#view');
-const LETTER_BY = {}, TYPE_OF = {}, SOUND_OF = {};
-LETTERS.forEach(l => { LETTER_BY[l.up] = l; TYPE_OF[l.up] = TYPE_OF[l.low] = l.type; SOUND_OF[l.up] = SOUND_OF[l.low] = l.sound; });
+const LETTER_BY = {}, LETTER_IDX = {}, TYPE_OF = {}, SOUND_OF = {};
+LETTERS.forEach((l,i) => { LETTER_BY[l.up] = l; LETTER_IDX[l.up] = i; TYPE_OF[l.up] = TYPE_OF[l.low] = l.type; SOUND_OF[l.up] = SOUND_OF[l.low] = l.sound; });
 const LESSON_OF = {}; LESSONS.forEach((L,i) => L.letters.forEach(up => LESSON_OF[up] = i));
 
 const noStress = s => s.replace(/́/g, '');
@@ -640,13 +763,15 @@ const stars3 = n => [1,2,3].map(k => `<span class="${k <= n ? '' : 'off'}">★</
 /* ---------- Fortschritt (localStorage) ---------- */
 const STORE_KEY = 'ruFibel.v1';
 const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'reise', bannerHidden:false,
-  lessons:{}, streak:{count:0, last:''}, today:{date:'', stars:0}, sfx:true, name:''});
+  lessons:{}, streak:{count:0, last:''}, today:{date:'', stars:0}, sfx:true, name:'',
+  theme:'auto', kbd:'app', srs:{}, quiz:{mode:'typeHear', pool:'mine', len:10}});
 let S = loadState();
 function loadState(){
   try{
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     const s = Object.assign(freshState(), raw || {});
-    ['best','lessons'].forEach(k => { if(typeof s[k] !== 'object' || !s[k]) s[k] = {}; });
+    ['best','lessons','srs'].forEach(k => { if(typeof s[k] !== 'object' || !s[k]) s[k] = {}; });
+    s.quiz = Object.assign(freshState().quiz, typeof s.quiz === 'object' && s.quiz ? s.quiz : {});
     return s;
   }catch(e){ return freshState(); }
 }
@@ -673,6 +798,52 @@ function addStars(n){
   save(); updateHeader();
 }
 function updateHeader(){ $('#starCount').textContent = S.stars; $('#streakCount').textContent = streakNow(); }
+
+/* ---------- Wiederholung mit Lernkartei (Spaced Repetition) ----------
+   Jeder Buchstabe liegt in einem Fach 0–5. Richtig → ein Fach höher (höchstens einmal pro Tag),
+   falsch → zwei Fächer zurück und sofort wieder fällig. Fach bestimmt den Abstand in Tagen. */
+const INTERVALS = [0, 1, 3, 7, 14, 30];
+const dayNum = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset()*60000) / 864e5);
+function srsRecord(up, ok){
+  if(!LETTER_BY[up]) return;
+  const today = dayNum(), e = S.srs[up] || {b:0, d:today, u:0, r:0, w:0};
+  if(ok){ e.r++; if(e.u !== today){ e.b = Math.min(5, e.b + 1); e.u = today; e.d = today + INTERVALS[e.b]; } }
+  else { e.w++; e.b = Math.max(0, e.b - 2); e.d = today; e.u = 0; }
+  S.srs[up] = e;
+}
+function srsSeed(up){ if(!S.srs[up]) S.srs[up] = {b:1, d:dayNum() + 1, u:dayNum(), r:0, w:0}; }
+const levelOf = up => { const e = S.srs[up]; return e ? [0,1,1,2,2,3][e.b] : 0; };
+const isDue = up => { const e = S.srs[up]; return !e || e.d <= dayNum(); };
+const boxOf = up => S.srs[up] ? S.srs[up].b : 0;
+const myLetters = () => S.learned.map(up => LETTER_BY[up]).filter(Boolean);
+const dueLetters = () => myLetters().filter(l => isDue(l.up)).sort((a,b) => boxOf(a.up) - boxOf(b.up));
+const weakLetters = () => myLetters().filter(l => S.srs[l.up] && S.srs[l.up].w > 0 && S.srs[l.up].b <= 1)
+  .sort((a,b) => S.srs[b.up].w - S.srs[a.up].w).slice(0, 8);
+const dots = n => [0,1,2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('');
+// Zufällige Reihenfolge, schwache & fällige Buchstaben kommen öfter dran, keine direkte Wiederholung.
+function weightedOrder(pool, n){
+  const out = []; let bag = [];
+  const w = x => x.up ? 1 + (5 - boxOf(x.up)) * 0.7 + (isDue(x.up) ? 2 : 0) : 1;
+  while(out.length < n && pool.length){
+    if(!bag.length) bag = [...pool];
+    const ws = bag.map(w); let r = Math.random() * ws.reduce((a,b) => a + b, 0), k = 0;
+    for(; k < ws.length - 1; k++){ r -= ws[k]; if(r <= 0) break; }
+    let [x] = bag.splice(k, 1);
+    if(out.length && out[out.length-1] === x && bag.length){ const y = bag.splice(Math.floor(Math.random()*bag.length), 1)[0]; bag.push(x); x = y; }
+    out.push(x);
+  }
+  return out;
+}
+
+/* ---------- Design: hell / dunkel / automatisch ---------- */
+const mqDark = matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(){
+  const t = S.theme === 'auto' ? (mqDark.matches ? 'dark' : 'light') : S.theme;
+  document.documentElement.setAttribute('data-theme', t);
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', t === 'dark' ? '#131a2a' : '#ffffff');
+}
+const onSchemeChange = () => { if(S.theme === 'auto') applyTheme(); };
+if(mqDark.addEventListener) mqDark.addEventListener('change', onSchemeChange); else if(mqDark.addListener) mqDark.addListener(onSchemeChange);
 
 const passed = i => (S.lessons[i] || 0) > 0;
 const unlocked = i => i === 0 || passed(i-1);
@@ -818,9 +989,10 @@ function confetti(){
 let toastT;
 function toast(msg, ms = 2200){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 let sheetLetter = -1;
-function openSheet(html){
-  $('#sheet').innerHTML = '<div class="grip"></div><button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>' + html;
-  $('#sheet').scrollTop = 0;
+function openSheet(html, keepScroll){
+  const sh = $('#sheet'), top = sh.scrollTop;
+  sh.innerHTML = '<div class="grip"></div><button class="sheet-x" data-act="close" aria-label="Schließen">✕</button>' + html;
+  sh.scrollTop = keepScroll ? top : 0;
   const w = $('#sheetWrap'); w.classList.add('open'); w.setAttribute('aria-hidden','false');
   document.body.style.overflow = 'hidden';
 }
@@ -848,6 +1020,8 @@ function letterCard(l){
     <div class="lc-box lc-hand"><div class="lbl">Schreibschrift</div><div class="hand">${l.up}${l.low}</div>${l.hand ? `<div class="small">${l.hand}</div>` : ''}</div>
   </div>
   <div class="lc-box lc-tip"><span class="ic">💡</span><div><div class="lbl">Eselsbrücke</div>${l.tip}</div></div>
+  ${CONFUSE[l.up] ? `<div class="lc-box lc-conf"><div class="lbl">⚠️ Nicht verwechseln mit</div><div class="lchips">${CONFUSE[l.up].map(up => {
+    const o = LETTER_BY[up]; return `<button class="lchip t-${o.type}" data-act="letter" data-i="${LETTER_IDX[up]}" aria-label="Buchstabe ${o.up} ansehen">${o.up}${o.low}</button>`; }).join('')}</div></div>` : ''}
   <div class="lc-box lc-ex" data-hlroot>
     <div class="em">${l.emoji}</div>
     <div><div class="lbl">Beispielwort</div><div class="ru">${arcs(l.word)}</div><div class="small">[${l.laut}] · ${l.de}</div></div>
@@ -859,8 +1033,11 @@ function letterCard(l){
 }
 function openLetter(i){
   sheetLetter = i;
-  const l = LETTERS[i], done = S.learned.includes(l.up);
-  openSheet(letterCard(l) + `
+  const l = LETTERS[i], done = S.learned.includes(l.up), e = S.srs[l.up];
+  const inDays = e ? e.d - dayNum() : 0;
+  const srsLine = done ? `<div class="srs-line"><span>Sicherheit</span><span class="str">${dots(levelOf(l.up))}</span><span>· ${
+    !e || inDays <= 0 ? '🔁 heute wiederholen' : inDays === 1 ? 'nächste Wiederholung morgen' : `nächste Wiederholung in ${inDays} Tagen`}</span></div>` : '';
+  openSheet(letterCard(l) + srsLine + `
     <div class="sheet-nav">
       <button class="ibtn" data-act="letter" data-i="${i-1}" ${i === 0 ? 'disabled' : ''} aria-label="Vorheriger Buchstabe">‹</button>
       <button class="btn ${done ? '' : 'green'}" data-act="learnLetter" data-i="${i}">${done ? '✓ In der Sammlung' : '＋ Kann ich schon'}</button>
@@ -870,7 +1047,7 @@ function openLetter(i){
 function toggleLetter(i){
   const up = LETTERS[i].up, k = S.learned.indexOf(up);
   if(k >= 0) S.learned.splice(k,1);
-  else { S.learned.push(up); toast('✓ In deine Sammlung aufgenommen'); }
+  else { S.learned.push(up); srsSeed(up); toast('✓ In deine Sammlung aufgenommen'); }
   save(); openLetter(i); if(S.tab === 'abc') renderAbc();
 }
 
@@ -895,6 +1072,7 @@ function renderReise(){
       ${L ? `<button class="btn cta" data-act="startLesson" data-i="${cur}">▶ ${nPassed ? 'Weiterfahren' : 'Reise starten'}: ${noStress(L.city)}</button>`
           : `<button class="btn cta" data-act="goTab" data-tab-go="training">🏆 Ziel erreicht – ab ins Training</button>`}
     </section>
+    ${reviewCardHTML()}
     <h2 class="sec-h">Deine Route · Москва → Владивосток</h2>
     <div class="route">
       ${LESSONS.map((L,i) => {
@@ -919,14 +1097,31 @@ function renderReise(){
           </button>
         </div>`; }).join('')}
     </div>
-    <div class="prof"><span class="prof-ava">🧑‍🏫</span><div><b>Prof. Буквин sagt</b>Ein Buchstabe pro Tag ist besser als zehn am Wochenende. Kurz, aber regelmäßig – dein 🔥 zählt mit!</div></div>`;
+    <div class="prof"><span class="prof-ava">🧑‍🏫</span><div><b>Prof. Буквин · Tipp des Tages</b>${PROF_TIPS[dayNum() % PROF_TIPS.length]}</div></div>`;
+}
+// Karte „Heute wiederholen“ (Reise & Training)
+function reviewCardHTML(){
+  if(!S.learned.length) return '';
+  const due = dueLetters().length;
+  return due
+    ? `<button class="today" data-act="review"><span class="ic">🔁</span><div><b>${due} ${due === 1 ? 'Buchstabe' : 'Buchstaben'} wiederholen</b><span class="s">Heute fällig · dauert ca. ${Math.max(1, Math.round(Math.min(due, 12) / 4))} Min.</span></div><span class="go">Los ›</span></button>`
+    : `<button class="today ok" data-act="openQuiz"><span class="ic">✅</span><div><b>Wiederholung für heute erledigt</b><span class="s">Morgen sind die nächsten dran. Lust auf ein ABC-Quiz?</span></div><span class="go">🎲 ›</span></button>`;
+}
+function quizCardHTML(){
+  return `<section class="card quiz-card">
+    <span class="qc-ic">🎲</span>
+    <div style="min-width:0"><b>ABC-Quiz</b><span class="d">Zufällige Buchstaben hören, tippen und benennen.</span></div>
+    <button class="btn primary" data-act="openQuiz">Los ›</button>
+  </section>`;
 }
 
 /* ---------- 2. ABC ---------- */
 function renderAbc(){
   const n = S.learned.length;
+  const due = S.learned.filter(isDue).length;
   view.innerHTML = `
-    <section class="card name-card" data-hlroot>
+    ${quizCardHTML()}
+    <section class="card name-card" data-hlroot style="margin-top:14px">
       <div class="kicker">✍️ Dein Name auf Kyrillisch</div>
       <input class="name-in" id="nameIn" placeholder="Deinen Vornamen eintippen" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40">
       <div class="name-out"><div class="ru" id="nameOut"></div>
@@ -937,7 +1132,9 @@ function renderAbc(){
     <section class="card" style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>Deine Sammlung</b><span class="muted" style="font-weight:800">${n} / 33</span></div>
       <div class="bar"><i style="width:${n/33*100}%"></i></div>
-      <div class="legend" style="margin-top:10px"><span><i class="dot vowel"></i>Vokal</span><span><i class="dot consonant"></i>Konsonant</span><span><i class="dot sign"></i>Zeichen</span></div>
+      <div class="legend" style="margin-top:10px"><span><i class="dot vowel"></i>Vokal</span><span><i class="dot consonant"></i>Konsonant</span><span><i class="dot sign"></i>Zeichen</span>
+        <span><span class="str" style="margin:0 5px 0 0">${dots(2)}</span>Sicherheit</span></div>
+      ${due ? `<button class="link" style="margin-top:10px;font-size:15px" data-act="review">🔁 ${due} ${due === 1 ? 'Buchstabe ist' : 'Buchstaben sind'} heute zum Wiederholen dran</button>` : ''}
       <details class="key"><summary>So liest du die Lautschrift</summary>
         <ul>
           <li><b>GROSS</b> = betonte Silbe (ma-la-KO)</li>
@@ -953,7 +1150,7 @@ function renderAbc(){
       ${LETTERS.map((l,i) => { const done = S.learned.includes(l.up); return `
         <button class="lcard t-${l.type}${done ? ' learned' : ''}" data-act="letter" data-i="${i}" aria-label="Buchstabe ${l.up}">
           <span class="g t-${l.type}">${l.up}${l.low}</span><span class="s">[${l.sound}]</span>
-          ${done ? '<span class="badge">✓</span>' : ''}
+          ${done ? `<span class="str" aria-label="Sicherheit ${levelOf(l.up)} von 3">${dots(levelOf(l.up))}</span><span class="badge">✓</span>` : ''}
         </button>`; }).join('')}
     </div>`;
   const inp = $('#nameIn'); inp.value = S.name || '';
@@ -1048,25 +1245,55 @@ function lessonTest(i){
   return shuffle(qs);
 }
 const TRAININGS = {
-  hear:      {e:'🔊', title:'Hör-Training',  desc:'Buchstaben hören und antippen.', need:'letters'},
-  sound:     {e:'🔤', title:'Laut-Training', desc:'Buchstabe sehen – wie klingt er?', need:'letters'},
-  meaning:   {e:'📖', title:'Wort-Check',    desc:'Wort lesen – was heißt das?', need:'words'},
-  dictation: {e:'🎧', title:'Hör-Diktat',    desc:'Wort hören – wie schreibt man es?', need:'words'},
+  hear:      {e:'🔊', title:'Hör-Training',     desc:'Buchstaben hören und antippen.', need:'letters', grp:'mc'},
+  sound:     {e:'🔤', title:'Laut-Training',    desc:'Buchstabe sehen – wie klingt er?', need:'letters', grp:'mc'},
+  meaning:   {e:'📖', title:'Wort-Check',       desc:'Wort lesen – was heißt das?', need:'words', grp:'mc'},
+  dictation: {e:'🎧', title:'Hör-Diktat',       desc:'Wort hören – wie schreibt man es?', need:'words', grp:'mc'},
+  typeHear:  {e:'⌨️', title:'Hören & Tippen',   desc:'Buchstabe hören – auf der russischen Tastatur tippen.', need:'letters', grp:'type'},
+  typeSound: {e:'🔡', title:'Laut → Buchstabe', desc:'Aussprache sehen – den Buchstaben tippen.', need:'letters', grp:'type'},
+  name:      {e:'👀', title:'Benennen',         desc:'Buchstabe sehen (auch Schreibschrift) – laut sagen.', need:'letters', grp:'type'},
+  typeWord:  {e:'✍️', title:'Wort-Diktat',      desc:'Wort hören – Buchstabe für Buchstabe tippen.', need:'typewords', grp:'type'},
+};
+const TYPE_KINDS = new Set(['typeHear','typeSound','name','typeWord']);
+const AUDIO_KINDS = new Set(['hear','dictation','typeHear','typeWord']);
+// ABC-Quiz: zufällige Buchstaben (auch alle 33 – schon vor der ersten Station)
+const QUIZ_MODES = {
+  typeHear:  {e:'🎧', t:'Hören & Tippen',   d:'Du hörst einen Buchstaben und tippst ihn.', kinds:['typeHear']},
+  typeSound: {e:'🔡', t:'Laut → Buchstabe', d:'Du siehst die Aussprache und tippst den Buchstaben. Geht auch ohne Ton.', kinds:['typeSound']},
+  name:      {e:'👀', t:'Benennen',         d:'Du siehst einen Buchstaben – auch in Schreibschrift – und sagst ihn laut.', kinds:['name']},
+  mix:       {e:'🎲', t:'Bunter Mix',       d:'Alles durcheinander: hören, tippen, benennen, auswählen.', kinds:['typeHear','typeSound','name','hear','sound']},
 };
 function trainingPool(mode){
-  return TRAININGS[mode].need === 'letters' ? nonSign(S.learned.map(up => LETTER_BY[up]).filter(Boolean)) : unlockedWords();
+  const T = TRAININGS[mode];
+  if(T.need === 'words') return unlockedWords();
+  if(T.need === 'typewords') return unlockedWords().filter(w => !/\s/.test(w.syl.trim()));
+  return T.grp === 'type' ? myLetters() : nonSign(myLetters());
 }
-function buildTraining(mode){
-  const pool = trainingPool(mode);
-  let order = shuffle(pool); while(order.length < TRAIN_N) order = order.concat(shuffle(pool));
-  return order.slice(0, TRAIN_N).map(t => TRAININGS[mode].need === 'letters' ? qLetter(mode, t, pool) : qWord(mode, t, pool));
+function pickKind(t, kinds){
+  let ks = kinds;
+  if(!Speech.voice && ks.length > 1){ const f = ks.filter(k => !AUDIO_KINDS.has(k)); if(f.length) ks = f; }
+  if(t.type === 'sign'){ const f = ks.filter(k => k !== 'hear' && k !== 'sound'); if(f.length) ks = f; }
+  return ks[Math.floor(Math.random() * ks.length)];
 }
+function makeQ(kind, t, pool){
+  if(kind === 'hear' || kind === 'sound') return qLetter(kind, t, nonSign(pool));
+  if(kind === 'meaning' || kind === 'dictation') return qWord(kind, t, pool);
+  const r = Math.random();
+  return {kind, t, answered:null, typed:'', open:false,
+    keys: new Set(pool.map(x => x.low).filter(Boolean)),
+    form: kind === 'name' ? (r < .3 ? 'hand' : r < .65 ? 'low' : 'up') : null};
+}
+const isRight = q => q.opts ? q.opts[q.answered] === q.t : q.answered === true;
 function qSpeakText(q){ return q.t.syl || q.t.name; }
-function qHTML(q){
-  const a = q.answered, done = a !== null, isL = !!q.t.up;
-  const speakBtns = (big) => `
-    ${big ? `<button class="bigspeak" data-act="qSay" aria-label="Nochmal anhören">🔊</button>` : `<button class="round" data-act="qSay" aria-label="Anhören">🔊</button>`}
+const wordTarget = w => noStress(joinSyl(w.syl)).toLowerCase().replace(/[^а-яё]/g, '');
+const normWord = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]/g, '');
+function speakBtns(big){
+  return `${big ? `<button class="bigspeak" data-act="qSay" aria-label="Nochmal anhören">🔊</button>` : `<button class="round" data-act="qSay" aria-label="Anhören">🔊</button>`}
     <button class="pill" data-act="qSay" data-slow="1">🐢 Langsam</button>`;
+}
+function qHTML(q){
+  if(TYPE_KINDS.has(q.kind)) return typeQHTML(q);
+  const a = q.answered, done = a !== null, isL = !!q.t.up;
   let stage = '';
   if(q.kind === 'hear')      stage = `<div class="q-prompt">Welchen Buchstaben hörst du?</div><div class="q-stage"><div class="row" style="align-items:center">${speakBtns(true)}</div></div>`;
   if(q.kind === 'sound')     stage = `<div class="q-prompt">Wie klingt dieser Buchstabe?</div><div class="q-stage"><div class="q-glyph t-${q.t.type}">${q.t.up}${q.t.low}</div>${done ? `<div class="row" style="align-items:center">${speakBtns(false)}</div>` : ''}</div>`;
@@ -1082,30 +1309,154 @@ function qHTML(q){
   let fb = '';
   if(done){
     const ok = q.opts[a] === q.t, t = q.t;
-    const detail = isL ? `<b class="t-${t.type}">${t.up}${t.low}</b> heißt „${t.name}“ und klingt wie <b>[${t.sound}]</b> – ${t.hint}.`
-      : `${t.emoji} <b>${noStress(joinSyl(t.syl))}</b> [${t.laut}] = <b>${esc(t.de)}</b>`;
+    const detail = isL ? letterFact(t) : `${t.emoji} <b>${noStress(joinSyl(t.syl))}</b> [${t.laut}] = <b>${esc(t.de)}</b>`;
     fb = `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Knapp daneben'}</div>${detail}</div>`;
   }
   return `${stage}<div class="opts ${q.kind === 'hear' || q.kind === 'dictation' ? 'two' : ''}">${opts}</div>${fb}`;
 }
+function letterFact(t){ return `<b class="t-${t.type}">${t.up}${t.low}</b> heißt „${t.name}“ und klingt wie <b>[${t.sound}]</b> – ${t.hint}.`; }
+function typedInner(q){
+  return `${q.typed ? colorize(q.typed) : `<span class="ph">${q.kind === 'typeWord' ? 'Tippe das Wort …' : 'Tippe den Buchstaben …'}</span>`}<span class="caret"></span>`;
+}
+// Tipp- und Benenn-Aufgaben
+function typeQHTML(q){
+  const t = q.t, done = q.answered !== null, ok = q.answered === true, isWord = q.kind === 'typeWord';
+  if(q.kind === 'name'){
+    const g = q.form === 'hand' ? `<span class="form-tag">✍️ Schreibschrift</span><div class="q-glyph hand t-${t.type}">${t.up}${t.low}</div>`
+      : `<div class="q-glyph t-${t.type}">${q.form === 'low' ? t.low : t.up}</div>`;
+    return `<div class="q-prompt">${q.open ? 'Hast du es gewusst?' : 'Wie heißt dieser Buchstabe? Sag ihn laut!'}</div>
+      <div class="q-stage">${g}</div>
+      ${q.open ? `<div class="fb info"><div class="h"><span class="t-${t.type}">${t.up}${t.low}</span> heißt „${t.name}“</div>Klingt wie <b>[${t.sound}]</b> – ${t.hint}.${t.hand && q.form === 'hand' ? `<br><small>✍️ ${t.hand}</small>` : ''}
+          <div class="row">${speakBtns(false)}</div></div>`
+        : `<p class="muted center" style="font-weight:700">Erst laut sagen, dann aufdecken – und ehrlich bewerten. 😉</p>`}`;
+  }
+  let stage = '';
+  if(q.kind === 'typeHear')  stage = `<div class="q-prompt">Welchen Buchstaben hörst du? Tippe ihn!</div><div class="q-stage"><div class="row" style="align-items:center">${speakBtns(true)}</div></div>`;
+  if(q.kind === 'typeSound') stage = `<div class="q-prompt">Welcher Buchstabe klingt so? Tippe ihn!</div><div class="q-stage"><div class="q-sound">[${t.sound}]</div><div class="q-hint">${t.hint}</div></div>`;
+  if(isWord)                 stage = `<div class="q-prompt">Schreib das Wort, das du hörst</div><div class="q-stage"><div class="row" style="align-items:center">${speakBtns(true)}</div><div class="q-hint">${t.emoji} ${esc(t.de)}</div></div>`;
+  const box = done ? `<div class="typed${isWord ? ' word' : ''} ${ok ? 'ok' : 'no'}">${q.typed ? esc(q.typed) : '–'}</div>`
+                   : `<div class="typed${isWord ? ' word' : ''}" id="typedBox">${typedInner(q)}</div>`;
+  let fb = '';
+  if(done && isWord){
+    const target = wordTarget(t);
+    fb = `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig geschrieben! ⭐ +1' : 'Fast! So schreibt man es:'}</div>
+      <div class="diff">${ok ? colorize(target) : diffHTML(q.typed, target)}</div>
+      ${t.emoji} [${t.laut}] = <b>${esc(t.de)}</b>${q.yoNote ? '<br><small>💡 Eigentlich steht hier ё – im Alltag schreiben Russen oft е. Zählt trotzdem!</small>' : ''}</div>`;
+  }else if(done){
+    const typedL = q.typed && LETTER_BY[q.typed.toUpperCase()];
+    fb = `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Knapp daneben'}</div>${letterFact(t)}
+      ${!ok && typedL ? `<br><small>Du hast <b class="t-${typedL.type}">${typedL.low}</b> getippt – das ist „${typedL.name}“ [${typedL.sound}].</small>` : ''}
+      ${q.kind === 'typeSound' && !ok ? `<div class="row">${speakBtns(false)}</div>` : ''}</div>`;
+  }
+  const showKbd = S.kbd !== 'system' && (!done || (!ok && !isWord));
+  return `${stage}${box}${fb}${showKbd ? kbdHTML(q) : ''}`;
+}
+// Russische Bildschirm-Tastatur (ЙЦУКЕН)
+function kbdHTML(q){
+  const done = q.answered !== null, isWord = q.kind === 'typeWord', dimOn = !isWord && q.keys.size < 33;
+  const rows = KBD_ROWS.map(r => `<div class="krow">${[...r].map(c => {
+    let cls = `kkey t-${TYPE_OF[c]}`;
+    if(!done && dimOn && !q.keys.has(c)) cls += ' dim';
+    if(done && c === q.t.low) cls += ' glow';
+    else if(done && c === q.typed) cls += ' bad';
+    return `<button class="${cls}" data-act="key" data-c="${c}" ${done ? 'disabled' : ''}>${c}</button>`;
+  }).join('')}</div>`).join('');
+  const extra = isWord && !done ? `<div class="krow"><button class="kkey wide" data-act="keyBack" aria-label="Letzten Buchstaben löschen">⌫ Löschen</button></div>` : '';
+  const note = done ? `<div class="kbd-note">Grün = hier liegt <b>${q.t.low}</b> auf der russischen Tastatur</div>`
+    : dimOn ? `<div class="kbd-note">Kräftige Tasten = Buchstaben aus deiner Auswahl</div>` : '';
+  return `<div class="kbd" role="group" aria-label="Russische Tastatur">${rows}${extra}</div>${note}`;
+}
+// Markiert, welche Buchstaben im Wort gefehlt haben oder falsch waren (Levenshtein-Abgleich)
+function diffHTML(typed, target){
+  const a = [...typed.toLowerCase()], b = [...target];
+  const D = Array.from({length:a.length + 1}, (_, i) => Array.from({length:b.length + 1}, (_, j) => i ? (j ? 0 : i) : j));
+  for(let i = 1; i <= a.length; i++) for(let j = 1; j <= b.length; j++)
+    D[i][j] = Math.min(D[i-1][j] + 1, D[i][j-1] + 1, D[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  const ok = b.map(() => false); let i = a.length, j = b.length;
+  while(i > 0 && j > 0){
+    if(a[i-1] === b[j-1] && D[i][j] === D[i-1][j-1]){ ok[j-1] = true; i--; j--; }
+    else if(D[i][j] === D[i-1][j-1] + 1){ i--; j--; }
+    else if(D[i][j] === D[i-1][j] + 1) i--;
+    else j--;
+  }
+  return b.map((c, k) => `<span class="${ok[k] ? 'dm' : 'dx'}">${c}</span>`).join('');
+}
 
 /* ---------- 4. Training ---------- */
 function renderTraining(){
+  const weak = weakLetters();
+  const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
+    <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
+      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : 'Schaffe erst Station 1.')}</span>
+      ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${TRAIN_N}</span>` : ''}
+    </button>`; };
+  const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
   view.innerHTML = `
     <section class="card">
       <b>Wiederholen macht den Meister 💪</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede Runde hat ${TRAIN_N} Fragen – nur mit dem, was du auf deiner Reise schon gelernt hast. Jede richtige Antwort bringt einen ⭐.</p>
+      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede Runde hat ${TRAIN_N} Fragen – nur mit dem, was du schon gelernt hast. Was dir schwerfällt, kommt öfter dran. Jede richtige Antwort bringt einen ⭐.</p>
     </section>
-    <h2 class="sec-h">Wähle dein Training</h2>
-    <div class="tgrid">
-      ${Object.entries(TRAININGS).map(([k,T]) => { const ok = trainingPool(k).length >= 4; return `
-        <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
-          <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : 'Schaffe erst Station 1.')}</span>
-          ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${TRAIN_N}</span>` : ''}
-        </button>`; }).join('')}
-    </div>
+    ${reviewCardHTML()}
+    ${weak.length ? `<section class="card weak" style="margin-top:14px"><b>🤔 Deine Wackel-Buchstaben</b>
+      <div class="small muted">Die hast du zuletzt verwechselt. Antippen zeigt die Karte mit Eselsbrücke.</div>
+      <div class="lchips">${weak.map(l => `<button class="lchip t-${l.type}" data-act="letter" data-i="${LETTER_IDX[l.up]}" aria-label="Buchstabe ${l.up} ansehen">${l.up}${l.low}</button>`).join('')}</div>
+      <button class="btn block" data-act="weak">🎯 Gezielt üben</button></section>` : ''}
+    <h2 class="sec-h">🎲 ABC-Quiz</h2>
+    ${quizCardHTML()}
+    <h2 class="sec-h">👆 Erkennen & Auswählen</h2>
+    <div class="tgrid">${grp('mc')}</div>
+    <h2 class="sec-h">⌨️ Tippen & Benennen</h2>
+    <div class="tgrid">${grp('type')}</div>
     ${currentLesson() === 0 ? `<button class="btn primary block" style="margin-top:16px" data-act="startLesson" data-i="0">🚂 Zur ersten Station</button>` : ''}`;
 }
+
+/* ---------- ABC-Quiz: Einstellungen ---------- */
+function openQuiz(keep){
+  const Q = S.quiz, mine = S.learned.length, mineOk = mine >= 4;
+  const poolV = Q.pool === 'mine' && mineOk ? 'mine' : 'all', n = poolV === 'mine' ? mine : LETTERS.length;
+  openSheet(`<div class="setup">
+    <h2 class="p-title" style="margin:4px 0 2px">🎲 ABC-Quiz</h2>
+    <p class="p-sub">Zufällige Buchstaben – wie gut kennst du sie schon?</p>
+    <div class="lbl">Was möchtest du üben?</div>
+    <div class="choices">${Object.entries(QUIZ_MODES).map(([k,M]) => `
+      <button class="choice${Q.mode === k ? ' sel' : ''}" data-act="qzSet" data-k="mode" data-v="${k}" aria-pressed="${Q.mode === k}">
+        <span class="e">${M.e}</span><div><b>${M.t}</b><span class="d">${M.d}</span></div></button>`).join('')}</div>
+    ${!Speech.voice && Q.mode === 'typeHear' ? `<div class="small" style="margin-top:8px">🔇 Für „Hören“ brauchst du eine russische Stimme (⚙️ → Stimme). „Laut → Buchstabe“ geht auch ohne.</div>` : ''}
+    <div class="lbl">Welche Buchstaben?</div>
+    <div class="seg">
+      <button class="${poolV === 'mine' ? 'sel' : ''}" data-act="qzSet" data-k="pool" data-v="mine" ${mineOk ? '' : 'disabled'}>Meine (${mine})</button>
+      <button class="${poolV === 'all' ? 'sel' : ''}" data-act="qzSet" data-k="pool" data-v="all">Alle 33</button>
+    </div>
+    ${mineOk ? '' : '<div class="small muted">Ab 4 gesammelten Buchstaben kannst du auch nur deine eigenen üben.</div>'}
+    <div class="lbl">Wie viele Fragen?</div>
+    <div class="seg">
+      ${[10, 20].map(v => `<button class="${Q.len === v ? 'sel' : ''}" data-act="qzSet" data-k="len" data-v="${v}">${v}</button>`).join('')}
+      <button class="${Q.len === 'all' ? 'sel' : ''}" data-act="qzSet" data-k="len" data-v="all">Alle ${n} einmal</button>
+    </div>
+    ${Q.mode !== 'name' ? `<div class="lbl">Tastatur</div>${kbdSeg('quiz')}` : ''}
+    <button class="btn primary block" style="margin-top:18px" data-act="quizGo">▶ Quiz starten</button>
+    <details class="key"><summary>Russische Tastatur auf Handy & PC einrichten</summary>${KBD_HELP}</details>
+  </div>`, keep);
+}
+function kbdSeg(from){
+  return `<div class="seg">
+      <button class="${S.kbd !== 'system' ? 'sel' : ''}" data-act="setKbd" data-v="app" data-from="${from}">⌨️ Fibel-Tastatur</button>
+      <button class="${S.kbd === 'system' ? 'sel' : ''}" data-act="setKbd" data-v="system" data-from="${from}">📱 Eigene Tastatur</button>
+    </div>
+    <div class="small muted">${S.kbd === 'system'
+      ? 'Du tippst mit der Tastatur deines Geräts – stell sie vorher auf Russisch um (🌐).'
+      : 'Die Fibel-Tastatur hat das russische Layout ЙЦУКЕН. Am Computer kannst du auch deine echte Tastatur benutzen – die Tasten werden automatisch umgesetzt.'}</div>`;
+}
+const KBD_HELP = `
+  <h3>📱 iPhone / iPad</h3>
+  <ol><li>Einstellungen → Allgemein → Tastatur → Tastaturen</li><li>„Tastatur hinzufügen …“ → Russisch → ЙЦУКЕН</li><li>Beim Tippen mit 🌐 zwischen Deutsch und Russisch wechseln</li></ol>
+  <h3>🤖 Android (Gboard)</h3>
+  <ol><li>Auf der Tastatur ⚙️ → Sprachen → Tastatur hinzufügen</li><li>Russisch → ЙЦУКЕН</li><li>Umschalten mit 🌐 oder Leertaste lang drücken</li></ol>
+  <h3>💻 Windows</h3>
+  <ol><li>Einstellungen → Zeit und Sprache → Sprache und Region → Sprache hinzufügen → Russisch</li><li>Umschalten mit Windows-Taste + Leertaste</li></ol>
+  <h3>🍎 Mac</h3>
+  <ol><li>Systemeinstellungen → Tastatur → Eingabequellen → Bearbeiten → ＋ → Russisch – PC</li><li>Umschalten mit 🌐 oder Ctrl + Leertaste</li></ol>
+  <p class="muted" style="font-size:14px">Gut zu wissen: Am Handy bekommst du ё durch langes Drücken auf е und ъ durch langes Drücken auf ь.</p>`;
 
 /* ---------- Lektions-Player ---------- */
 let P = null;
@@ -1117,25 +1468,55 @@ function startLesson(i){
   L.words.forEach((w,n) => steps.push({type:'word', w, n, open:false, hint:false}));
   lessonTest(i).forEach((q,n) => steps.push({type:'q', q, n}));
   steps.push({type:'done'});
-  P = {kind:'lesson', i, L, steps, at:0, score:0, total:steps.filter(s => s.type === 'q').length};
+  P = {kind:'lesson', i, L, steps, at:0, score:0, total:steps.filter(s => s.type === 'q').length, missed:null, timer:0};
   openPlayer();
 }
-function startTraining(mode){
-  const steps = buildTraining(mode).map((q,n) => ({type:'q', q, n}));
+// Eine Übungsrunde (Training, ABC-Quiz, Wiederholung, Fehler üben)
+function startRound(o){
+  const steps = o.items.map((t,n) => ({type:'q', n, q:makeQ(o.fixed ? o.fixed[n] : pickKind(t, o.kinds), t, o.pool)}));
   steps.push({type:'done'});
-  P = {kind:'training', mode, steps, at:0, score:0, total:steps.length - 1};
+  P = {kind:'training', mode:o.mode, title:o.title, steps, at:0, score:0, total:steps.length - 1, missed:[], pool:o.pool,
+       bestKey:o.bestKey || null, again:o.again, timer:0};
   openPlayer(); autoSpeak();
+}
+function startTraining(mode){
+  const pool = trainingPool(mode); if(pool.length < 4) return;
+  startRound({mode, title:TRAININGS[mode].title, items:weightedOrder(pool, TRAIN_N), kinds:[mode], pool, bestKey:mode, again:() => startTraining(mode)});
+}
+function startQuiz(){
+  const Q = S.quiz, M = QUIZ_MODES[Q.mode] || QUIZ_MODES.typeHear;
+  const pool = Q.pool === 'mine' && S.learned.length >= 4 ? myLetters() : LETTERS;
+  const all = Q.len === 'all', n = all ? pool.length : (+Q.len || 10);
+  startRound({mode:'quiz', title:'ABC-Quiz · ' + M.t, items: all ? shuffle(pool) : weightedOrder(pool, n), kinds:M.kinds, pool,
+    bestKey:`quiz:${Q.mode}:${Q.pool}:${Q.len}`, again:startQuiz});
+}
+const reviewPool = () => { const mine = myLetters(); return mine.length >= 4 ? mine : LETTERS; };
+function startReview(){
+  const due = dueLetters().slice(0, 12);
+  if(!due.length){ toast('✅ Für heute ist alles wiederholt'); return; }
+  startRound({mode:'review', title:'Wiederholung', items:shuffle(due), kinds:QUIZ_MODES.mix.kinds, pool:reviewPool(), again:startReview});
+}
+function startWeak(){
+  const weak = weakLetters(); if(!weak.length) return;
+  startRound({mode:'weak', title:'Wackel-Buchstaben', items:weightedOrder(weak, Math.min(TRAIN_N, weak.length * 2)), kinds:QUIZ_MODES.mix.kinds, pool:reviewPool(), again:startWeak});
+}
+function startMissed(p){
+  startRound({mode:p.mode, title:p.title.replace(/ · Fehler$/, '') + ' · Fehler', items:p.missed.map(m => m.t), fixed:p.missed.map(m => m.kind),
+    kinds:[], pool:p.pool, again:p.again});
 }
 function openPlayer(){
   closeSheet();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $('#player').classList.add('open'); document.body.style.overflow = 'hidden';
   renderPlayer();
 }
 function closePlayer(force){
   if(!P) return;
   const st = P.steps[P.at];
-  if(!force && st.type !== 'done' && P.at > 0 && !confirm('Lektion abbrechen? Dein Fortschritt in dieser Lektion geht verloren.')) return;
+  if(!force && st.type !== 'done' && P.at > 0 && !confirm(P.kind === 'lesson' ? 'Lektion abbrechen? Dein Fortschritt in dieser Lektion geht verloren.' : 'Runde abbrechen?')) return;
+  clearTimeout(P.timer);
   if(Speech.ok) speechSynthesis.cancel();
+  $('#typeIn').blur(); $('#pType').hidden = true;
   $('#player').classList.remove('open'); document.body.style.overflow = '';
   P = null; setTab(S.tab);
 }
@@ -1143,10 +1524,10 @@ const STEP_LABEL = {intro:'Abfahrt', letter:'Neue Buchstaben', syl:'Silben lesen
 function renderPlayer(){
   const st = P.steps[P.at];
   $('#pFill').style.width = (P.at / (P.steps.length - 1) * 100) + '%';
-  $('#pLab').textContent = P.kind === 'training' && st.type === 'q' ? `${TRAININGS[P.mode].title} · ${st.n+1}/${P.total}` : STEP_LABEL[st.type] + (st.type === 'q' ? ` · ${st.n+1}/${P.total}` : '');
+  $('#pLab').textContent = P.kind === 'training' ? (st.type === 'q' ? `${P.title} · ${st.n+1}/${P.total}` : 'Ergebnis') : STEP_LABEL[st.type] + (st.type === 'q' ? ` · ${st.n+1}/${P.total}` : '');
   $('#pBody').innerHTML = `<div class="p-in">${playerBody(st)}</div>`;
   $('#pBody').scrollTop = 0;
-  renderFoot();
+  renderFoot(); syncTypeIn();
 }
 function playerBody(st){
   const L = P.L;
@@ -1212,12 +1593,19 @@ function renderFoot(){
     case 'syl': { const left = P.L.syllables.length - st.seen.size;
       h = left > 0 ? `<button class="btn" disabled>Noch ${left} ${left === 1 ? 'Silbe' : 'Silben'} antippen</button>` : `<button class="btn green" data-act="pNext">Super gelesen! Weiter ➜</button>`; break; }
     case 'word': h = st.open ? `<button class="btn primary" data-act="pNext">Weiter ➜</button>` : `<button class="btn gold" data-act="pReveal">🔍 Auflösen</button>`; break;
-    case 'q': h = st.q.answered === null ? `<button class="btn" disabled>Wähle eine Antwort</button>`
-      : `<button class="btn ${st.q.opts[st.q.answered] === st.q.t ? 'green' : 'primary'}" data-act="pNext">Weiter ➜</button>`; break;
+    case 'q': { const q = st.q;
+      if(q.kind === 'name') h = !q.open ? `<button class="btn gold" data-act="qReveal">👀 Aufdecken</button>`
+        : `<button class="btn red" data-act="qGrade" data-ok="0">✗ Noch nicht</button><button class="btn green" data-act="qGrade" data-ok="1">✓ Gewusst</button>`;
+      else if(q.answered === null) h = TYPE_KINDS.has(q.kind)
+        ? `<button class="btn" data-act="qGiveUp">🤷 Weiß nicht</button>${q.kind === 'typeWord' ? '<button class="btn primary" data-act="qSubmit">✓ Prüfen</button>' : ''}`
+        : `<button class="btn" disabled>Wähle eine Antwort</button>`;
+      else h = `<button class="btn ${isRight(q) ? 'green' : 'primary'}" data-act="pNext">Weiter ➜</button>`;
+      break; }
     case 'done':
       h = P.kind === 'lesson'
         ? (P.result.stars ? `<button class="btn" data-act="pRetry">🔁 Nochmal</button><button class="btn red" data-act="pClose">Weiterfahren 🚂</button>`
                           : `<button class="btn" data-act="pClose">Zur Route</button><button class="btn red" data-act="pRetry">🔁 Nochmal</button>`)
+        : P.missed.length ? `<button class="btn" data-act="pClose">Fertig</button><button class="btn primary" data-act="pMissed">🎯 Fehler üben</button>`
         : `<button class="btn" data-act="pClose">Fertig</button><button class="btn primary" data-act="pRetry">🔁 Nochmal</button>`;
   }
   $('#pFoot').innerHTML = h;
@@ -1226,9 +1614,11 @@ function autoSpeak(){
   if(!P) return;
   const st = P.steps[P.at];
   if(st.type === 'letter') Speech.speak(st.l.name, false, document.querySelector('#pBody .round'));
-  if(st.type === 'q' && st.q.kind !== 'sound') Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
+  if(st.type === 'q' && !['sound','typeSound','name'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
 }
 function pNext(){
+  if(!P) return;
+  clearTimeout(P.timer);
   P.at = Math.min(P.at + 1, P.steps.length - 1);
   if(P.steps[P.at].type === 'done') finish();
   renderPlayer(); autoSpeak();
@@ -1240,26 +1630,32 @@ function finish(){
     if(stars){
       const first = !passed(P.i);
       S.lessons[P.i] = Math.max(S.lessons[P.i] || 0, stars);
-      P.L.letters.forEach(up => { if(!S.learned.includes(up)){ S.learned.push(up); newLetters.push(up); } });
+      P.L.letters.forEach(up => { if(!S.learned.includes(up)){ S.learned.push(up); newLetters.push(up); } srsSeed(up); });
       P.L.words.forEach(w => { const k = plainKey(w.syl); if(!S.learnedWords.includes(k)) S.learnedWords.push(k); });
       addStars(first ? 5 : 1);
       setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
     }
     P.result = {stars, newLetters};
   }else{
-    const rec = P.score > (S.best[P.mode] || 0);
-    if(rec){ S.best[P.mode] = P.score; save(); }
+    const rec = !!P.bestKey && P.score > (S.best[P.bestKey] || 0);
+    if(rec){ S.best[P.bestKey] = P.score; save(); }
     P.result = {rec};
-    if(P.score >= 7) setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
+    if(P.total && P.score / P.total >= 0.7) setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
   }
 }
 function doneHTML(){
   if(P.kind === 'training'){
-    const s = P.score, medal = s === TRAIN_N ? 3 : s >= 7 ? 2 : s >= 4 ? 1 : 0;
+    const s = P.score, n = P.total, r = n ? s / n : 0, medal = r === 1 ? 3 : r >= .7 ? 2 : r >= .4 ? 1 : 0;
     return `<div class="arrive">
       <div class="big-stars">${[1,2,3].map((k,j) => `<span class="${k <= medal ? '' : 'off'}" style="animation-delay:${.2 + j*.18}s">⭐</span>`).join('')}</div>
-      <h2 class="p-title" style="margin-top:8px">${s === TRAIN_N ? 'Perfekt! Молоде́ц!' : s >= 7 ? 'Sehr stark!' : s >= 4 ? 'Gut – weiter so!' : 'Übung macht den Meister!'}</h2>
-      <p class="p-sub">${s} von ${TRAIN_N} richtig${P.result.rec ? ' · 🏆 Neuer Rekord!' : ''}</p>
+      <h2 class="p-title" style="margin-top:8px">${r === 1 ? 'Perfekt! Молоде́ц!' : r >= .7 ? 'Sehr stark!' : r >= .4 ? 'Gut – weiter so!' : 'Übung macht den Meister!'}</h2>
+      <p class="p-sub">${s} von ${n} richtig${P.result.rec ? ' · 🏆 Neuer Rekord!' : ''}</p>
+      ${P.mode === 'review' ? `<p class="p-sub">📅 Was du gewusst hast, kommt erst in ein paar Tagen wieder dran.</p>` : ''}
+      ${P.missed.length ? `<div class="card done-miss"><div class="lbl">Das üben wir nochmal (${P.missed.length})</div>
+        <div class="lchips">${P.missed.map(m => m.t.up
+          ? `<button class="lchip t-${m.t.type}" data-act="letter" data-i="${LETTER_IDX[m.t.up]}" aria-label="Buchstabe ${m.t.up} ansehen">${m.t.up}${m.t.low}</button>`
+          : `<span class="lchip" style="padding:0 10px;font-size:17px">${colorize(noStress(joinSyl(m.t.syl)))}</span>`).join('')}</div>
+        ${P.missed.some(m => m.t.up) ? '<div class="small muted" style="margin-top:8px">Antippen zeigt die Buchstaben-Karte mit Eselsbrücke.</div>' : ''}</div>` : ''}
     </div>`;
   }
   const L = P.L, R = P.result;
@@ -1270,7 +1666,7 @@ function doneHTML(){
       <div class="prof" style="text-align:left"><span class="prof-ava">🧑‍🏫</span><div><b>Prof. Буквин</b>Fehler sind Fahrkarten zum Lernen. Hör dir die Buchstaben noch einmal langsam an – dann klappt es.</div></div>
     </div>`;
   return `<div class="arrive">
-    <div class="p-kicker" style="color:var(--green)">Station ${P.i+1} erreicht!</div>
+    <div class="p-kicker" style="color:var(--green-ink)">Station ${P.i+1} erreicht!</div>
     <div class="arrive-sign"><div class="c">${L.city}</div><small>${L.cityDe} · ca. ${L.km} km</small></div>
     <div class="big-stars">${[1,2,3].map((k,j) => `<span class="${k <= R.stars ? '' : 'off'}" style="animation-delay:${.3 + j*.2}s">⭐</span>`).join('')}</div>
     <p class="p-sub">${P.score} von ${P.total} richtig</p>
@@ -1279,20 +1675,69 @@ function doneHTML(){
     <div class="fact"><span class="ic">🚂</span><div><div class="lbl">Wusstest du?</div>${L.fact}</div></div>
   </div>`;
 }
+
+/* ---------- Antworten auswerten ---------- */
+function curQ(){ const st = P && P.steps[P.at]; return st && st.type === 'q' ? st.q : null; }
+function settle(q, ok){
+  if(ok){ P.score++; addStars(1); Sfx.play('ok'); }
+  else {
+    Sfx.play('no'); if(navigator.vibrate) navigator.vibrate(120);
+    if(P.missed && !P.missed.some(m => m.t === q.t)) P.missed.push({kind:q.kind, t:q.t});
+  }
+  if(q.t.up) srsRecord(q.t.up, ok);
+  save();
+}
+function refreshQ(){
+  const q = curQ(), inner = $('#pBody .p-in'); if(!q || !inner) return;
+  inner.innerHTML = qHTML(q); renderFoot(); syncTypeIn();
+  const fb = inner.querySelector('.fb'); if(fb) fb.scrollIntoView({block:'nearest', behavior:'smooth'});
+}
 function answer(k){
-  const st = P && P.steps[P.at];
-  if(!st || st.type !== 'q' || st.q.answered !== null) return;
-  st.q.answered = k;
-  if(st.q.opts[k] === st.q.t){ P.score++; addStars(1); Sfx.play('ok'); }
-  else { Sfx.play('no'); if(navigator.vibrate) navigator.vibrate(120); }
-  $('#pBody').innerHTML = `<div class="p-in">${qHTML(st.q)}</div>`;
-  renderFoot();
-  const fb = document.querySelector('#pBody .fb'); if(fb) fb.scrollIntoView({block:'nearest', behavior:'smooth'});
+  const q = curQ(); if(!q || !q.opts || q.answered !== null) return;
+  q.answered = k; settle(q, q.opts[k] === q.t); refreshQ();
+}
+function typeKey(c){
+  const q = curQ(); if(!q || !TYPE_KINDS.has(q.kind) || q.kind === 'name' || q.answered !== null || !TYPE_OF[c]) return;
+  if(q.kind === 'typeWord'){ if(q.typed.length < 30){ q.typed += c; const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); } return; }
+  q.typed = c; q.answered = c === q.t.low;
+  settle(q, q.answered); refreshQ();
+  if(q.answered){ const at = P.at; P.timer = setTimeout(() => { if(P && P.at === at) pNext(); }, 1000); }
+}
+function typeBack(){
+  const q = curQ(); if(!q || q.kind !== 'typeWord' || q.answered !== null) return;
+  q.typed = q.typed.slice(0, -1); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q);
+}
+function submitWord(){
+  const q = curQ(); if(!q || q.kind !== 'typeWord' || q.answered !== null) return;
+  if(!q.typed){ toast('Tippe erst das Wort ✍️'); return; }
+  const target = wordTarget(q.t), ok = normWord(q.typed) === normWord(target);
+  q.yoNote = ok && q.typed !== target && target.includes('ё');
+  q.answered = ok; settle(q, ok); refreshQ();
+}
+function giveUp(){ const q = curQ(); if(!q || q.answered !== null || !TYPE_KINDS.has(q.kind)) return; q.answered = false; settle(q, false); refreshQ(); }
+function reveal(){
+  const q = curQ(); if(!q || q.kind !== 'name' || q.open) return;
+  q.open = true; refreshQ(); Speech.speak(q.t.name, false, document.querySelector('#pBody .round'));
+}
+function grade(ok){
+  const q = curQ(); if(!q || q.kind !== 'name' || !q.open || q.answered !== null) return;
+  q.answered = ok; settle(q, ok); pNext();
+}
+// Eingabefeld für die eigene (russische) Handy-Tastatur – bleibt zwischen den Fragen fokussiert
+function syncTypeIn(){
+  const q = curQ(), box = $('#pType'), inp = $('#typeIn');
+  const need = !!P && S.kbd === 'system' && !!q && TYPE_KINDS.has(q.kind) && q.kind !== 'name';
+  box.hidden = !need;
+  if(!need){ if(document.activeElement === inp) inp.blur(); return; }
+  inp.placeholder = q.kind === 'typeWord' ? 'Wort auf Russisch tippen …' : 'Buchstaben auf Russisch tippen …';
+  if(inp._q !== q){ inp._q = q; inp.value = ''; }
+  if(q.answered === null){ try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
 
 /* ---------- Einstellungen ---------- */
-function openSettings(){
+function openSettings(keep){
   const v = Speech.voice;
+  const themeBtn = (val, label) => `<button class="${S.theme === val ? 'sel' : ''}" data-act="setTheme" data-v="${val}" aria-pressed="${S.theme === val}">${label}</button>`;
   openSheet(`<div class="settings">
     <h2 class="p-title" style="margin:4px 0 12px">⚙️ Einstellungen</h2>
     <div class="card">
@@ -1300,7 +1745,14 @@ function openSettings(){
       <div class="stat"><span>Stationen geschafft</span><b>${LESSONS.filter((L,i) => passed(i)).length} / ${LESSONS.length}</b></div>
       <div class="stat"><span>Sterne</span><b>⭐ ${S.stars}</b></div>
       <div class="stat"><span>Tage am Stück</span><b>🔥 ${streakNow()}</b></div>
+      <div class="stat"><span>Heute zum Wiederholen</span><b>🔁 ${dueLetters().length}</b></div>
     </div>
+    <h3>🌗 Design</h3>
+    <div class="seg">${themeBtn('auto', '🖥️ Automatisch')}${themeBtn('light', '☀️ Hell')}${themeBtn('dark', '🌙 Dunkel')}</div>
+    <div class="small muted">„Automatisch“ folgt der Einstellung deines Handys.</div>
+    <h3>⌨️ Tastatur fürs Tippen</h3>
+    ${kbdSeg('settings')}
+    <details class="key"><summary>Russische Tastatur einrichten</summary>${KBD_HELP}</details>
     <h3>🔊 Stimme</h3>
     <p>${!Speech.ok ? '⚠️ Dieser Browser unterstützt keine Sprachausgabe.' : v ? `✅ Russische Stimme: ${v.name}` : '⚠️ Keine russische Stimme gefunden.'}
       <br><small class="muted">Stimmen auf dem Gerät: ${Speech.ok ? speechSynthesis.getVoices().length : 0}</small></p>
@@ -1319,12 +1771,12 @@ function openSettings(){
     </ol>
     <h3>🗑️ Fortschritt</h3>
     <p class="muted" style="font-size:15px">Dein Fortschritt wird automatisch auf diesem Gerät gespeichert.</p>
-    <button class="btn block" style="color:var(--red);border-color:var(--red-line)" data-act="reset">Fortschritt zurücksetzen</button>
-  </div>`);
+    <button class="btn block" style="color:var(--red-ink);border-color:var(--red-line)" data-act="reset">Fortschritt zurücksetzen</button>
+  </div>`, keep);
 }
 function resetAll(){
   if(!confirm('Wirklich den gesamten Fortschritt (Stationen, Buchstaben, Sterne, Rekorde) löschen?')) return;
-  const keep = {tab:S.tab, sfx:S.sfx, name:S.name, bannerHidden:S.bannerHidden};
+  const keep = {tab:S.tab, sfx:S.sfx, name:S.name, bannerHidden:S.bannerHidden, theme:S.theme, kbd:S.kbd, quiz:S.quiz};
   S = Object.assign(freshState(), keep); save(); updateHeader();
   closeSheet(); setTab(S.tab); toast('Fortschritt zurückgesetzt');
 }
@@ -1383,11 +1835,25 @@ document.addEventListener('click', e => {
       clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('merge'), 1600);
       renderFoot(); break; }
     case 'qAns': answer(+d.k); break;
+    case 'key': typeKey(d.c); break;
+    case 'keyBack': typeBack(); break;
+    case 'qSubmit': submitWord(); break;
+    case 'qGiveUp': giveUp(); break;
+    case 'qReveal': reveal(); break;
+    case 'qGrade': grade(d.ok === '1'); break;
+    case 'review': startReview(); break;
+    case 'weak': startWeak(); break;
+    case 'openQuiz': openQuiz(); break;
+    case 'quizGo': startQuiz(); break;
+    case 'qzSet': S.quiz[d.k] = d.k === 'len' && d.v !== 'all' ? +d.v : d.v; save(); openQuiz(true); break;
+    case 'setKbd': S.kbd = d.v; save(); d.from === 'quiz' ? openQuiz(true) : openSettings(true); break;
+    case 'setTheme': S.theme = d.v; save(); applyTheme(); openSettings(true); break;
+    case 'pMissed': { const p = P; closePlayer(true); startMissed(p); break; }
     case 'qSay': { const st = P.steps[P.at]; Speech.speak(qSpeakText(st.q), d.slow === '1', b); break; }
     case 'pClose': closePlayer(P && P.steps[P.at].type === 'done'); break;
-    case 'pRetry': { const p = P; closePlayer(true); p.kind === 'lesson' ? startLesson(p.i) : startTraining(p.mode); break; }
+    case 'pRetry': { const p = P; closePlayer(true); p.kind === 'lesson' ? startLesson(p.i) : p.again(); break; }
     case 'settings': openSettings(); break;
-    case 'sfxToggle': S.sfx = !S.sfx; save(); openSettings(); if(S.sfx) Sfx.play('ok'); break;
+    case 'sfxToggle': S.sfx = !S.sfx; save(); openSettings(true); if(S.sfx) Sfx.play('ok'); break;
     case 'reset': resetAll(); break;
     case 'close': closeSheet(); break;
     case 'voiceHelp': openSheet('<div class="settings"><h2 class="p-title" style="margin-top:4px">🔊 Russische Stimme installieren</h2>' + VOICE_HELP + '</div>'); break;
@@ -1399,7 +1865,46 @@ document.addEventListener('keydown', e => {
     if(e.key === 'Escape') closeSheet();
     if(sheetLetter >= 0 && e.key === 'ArrowRight' && sheetLetter < LETTERS.length-1) openLetter(sheetLetter+1);
     if(sheetLetter >= 0 && e.key === 'ArrowLeft' && sheetLetter > 0) openLetter(sheetLetter-1);
-  }else if(P && e.key === 'Escape') closePlayer();
+    return;
+  }
+  if(!P) return;
+  if(e.key === 'Escape'){ closePlayer(); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  const q = curQ(), inInput = e.target.matches && e.target.matches('input, textarea');
+  if(q){
+    const typing = TYPE_KINDS.has(q.kind) && q.kind !== 'name' && q.answered === null;
+    if(typing && inInput){ if(e.key === 'Enter'){ e.preventDefault(); if(q.kind === 'typeWord') submitWord(); } return; }
+    if(typing){
+      if(e.key === 'Backspace'){ e.preventDefault(); typeBack(); return; }
+      if(e.key === 'Enter'){ e.preventDefault(); if(q.kind === 'typeWord') submitWord(); return; }
+      // Russische Taste direkt – oder deutsche Taste an derselben Stelle (ЙЦУКЕН)
+      let c = e.key && e.key.length === 1 ? e.key.toLowerCase() : '';
+      if(!TYPE_OF[c]) c = CODE_MAP[e.code] || '';
+      if(c){ e.preventDefault(); const kb = document.querySelector(`#pBody .kkey[data-c="${c}"]`); if(kb) tapFx(kb); typeKey(c); }
+      return;
+    }
+    if(q.kind === 'name' && q.answered === null){
+      if(!q.open && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); reveal(); return; }
+      if(q.open && (e.key === 'ArrowRight' || e.key === '2')){ grade(true); return; }
+      if(q.open && (e.key === 'ArrowLeft' || e.key === '1')){ grade(false); return; }
+    }
+    if(q.opts && q.answered === null && /^[1-4]$/.test(e.key) && +e.key <= q.opts.length){ answer(+e.key - 1); return; }
+  }
+  // Enter = Hauptknopf unten (außer ein Knopf hat den Fokus – dann klickt der Browser selbst)
+  const ownBtn = e.target.closest && e.target.closest('#player button');
+  if(e.key === 'Enter' && !ownBtn){
+    const b = [...$('#pFoot').querySelectorAll('button:not(:disabled)')].pop();
+    if(b){ e.preventDefault(); b.click(); }
+  }
+});
+// Eigene Handy-Tastatur (Eingabefeld unten im Player)
+document.addEventListener('input', e => {
+  if(e.target.id !== 'typeIn' || !P) return;
+  const q = curQ(); if(!q || q.answered !== null) return;
+  const v = e.target.value.toLowerCase(), cyr = [...v].filter(ch => TYPE_OF[ch]).join('');
+  if(v && !cyr){ toast('🌐 Bitte auf die russische Tastatur umschalten'); e.target.value = ''; return; }
+  if(q.kind === 'typeWord'){ q.typed = cyr.slice(0, 30); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); }
+  else if(cyr) typeKey(cyr.slice(-1));
 });
 
 /* ---------- App-Icon für den Home-Bildschirm ---------- */
@@ -1423,6 +1928,7 @@ function makeIcon(){
 }
 
 /* ---------- Start ---------- */
+applyTheme();
 updateHeader();
 makeIcon();
 Speech.init();
