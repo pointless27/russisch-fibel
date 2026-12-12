@@ -49,7 +49,6 @@ p{margin:0 0 10px}
 .stars.bump{animation:bump .5s}
 @keyframes bump{40%{transform:scale(1.25)}}
 .gear{width:44px;height:44px;border-radius:12px;font-size:22px;display:grid;place-items:center}
-.gear:active{background:var(--line)}
 
 main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(safe-area-inset-bottom) + 28px)}
 
@@ -73,7 +72,6 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .panel{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px 16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 18px;border-radius:14px;
   font-weight:800;font-size:17px;background:#fff;border:2px solid var(--line);border-bottom-width:5px;transition:transform .08s}
-.btn:active{transform:translateY(3px);border-bottom-width:2px;margin-bottom:3px}
 .btn.primary{background:var(--blue);color:#fff;border-color:#164aa8}
 .btn.green{background:var(--green);color:#fff;border-color:#157a41}
 .btn.danger{color:var(--red);border-color:var(--red-line)}
@@ -96,7 +94,6 @@ details.key li{margin:3px 0}
 .letter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:16px}
 .lcard{position:relative;aspect-ratio:1/1.02;background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.lcard:active{transform:translateY(3px);border-bottom-width:2px}
 .lcard.t-vowel{border-color:var(--red-line)} .lcard.t-consonant{border-color:var(--blue-line)} .lcard.t-sign{border-color:var(--gray-line)}
 .lc-letter{font-size:40px;font-weight:800;line-height:1}
 .lc-sound{font-size:14px;color:var(--muted);font-weight:700}
@@ -140,7 +137,6 @@ details.key li{margin:3px 0}
 .lesson-h small{color:var(--muted);font-weight:700;font-size:14px}
 .syl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
 .syl-card{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:2px}
-.syl-card:active{transform:translateY(3px);border-bottom-width:2px}
 .syl{font-size:38px;font-weight:800;line-height:1.1;white-space:nowrap}
 .syl .c{color:var(--blue);display:inline-block;margin-right:.5em;transition:margin .45s cubic-bezier(.3,1.4,.5,1)}
 .syl .v{color:var(--red);display:inline-block}
@@ -170,12 +166,10 @@ details.key li{margin:3px 0}
 .w-note{font-size:13px;color:#8a6a00;margin-top:2px}
 .w-actions{display:flex;flex-direction:column;gap:6px}
 .ibtn{width:46px;height:42px;border-radius:12px;background:#fff;border:2px solid var(--line);font-size:19px;display:grid;place-items:center}
-.ibtn:active{background:var(--line)}
 .ibtn.check.on{background:var(--green);border-color:var(--green);color:#fff}
 
 /* Quiz */
 .qmode{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:var(--r);padding:16px;margin-bottom:12px}
-.qmode:active{transform:translateY(3px);border-bottom-width:2px}
 .qmode .e{font-size:44px}
 .qmode b{font-size:19px;display:block}
 .qmode span.d{color:var(--muted);font-size:15px}
@@ -184,14 +178,12 @@ details.key li{margin:3px 0}
 .qprompt{text-align:center;font-size:19px;font-weight:800;margin:16px 0 10px}
 .qspeak{display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:16px}
 .bigspeak{width:110px;height:110px;border-radius:50%;background:var(--blue);color:#fff;font-size:48px;display:grid;place-items:center;border:0;box-shadow:0 6px 0 #164aa8}
-.bigspeak:active{transform:translateY(4px);box-shadow:0 2px 0 #164aa8}
 .qword{text-align:center;font-size:44px;font-weight:800;line-height:1.2;margin:4px 0 6px}
 .qlaut{text-align:center;color:var(--muted);font-weight:700;min-height:24px}
 .opts{display:grid;gap:10px}
 .opts.letters{grid-template-columns:1fr 1fr}
 .opt{min-height:62px;padding:8px 12px;border-radius:16px;background:#fff;border:2px solid var(--line);border-bottom-width:5px;font-weight:800;font-size:19px}
 .opts.letters .opt{min-height:96px;font-size:44px}
-.opt:active{transform:translateY(3px);border-bottom-width:2px}
 .opt.right{background:var(--green-bg);border-color:var(--green);color:#14703c}
 .opt.wrong{background:var(--red-bg);border-color:var(--red);color:var(--red)}
 .opt.dim{opacity:.45}
@@ -213,6 +205,15 @@ details.key li{margin:3px 0}
 .settings li{margin:4px 0}
 .stat{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
 .stat:last-child{border:0}
+
+/* Drück-Feedback: Jede Taste wird beim Antippen kurz kleiner */
+button{transition:transform .12s ease, box-shadow .2s ease, background-color .15s ease}
+button:not(:disabled):active, button.pressed{transform:scale(.92)}
+/* Taste, die gerade vorliest, pulsiert blau */
+button.speaking{box-shadow:0 0 0 4px rgba(29,95,209,.45);animation:speakPulse 1s ease-in-out infinite}
+@keyframes speakPulse{50%{box-shadow:0 0 0 9px rgba(29,95,209,.12)}}
+button.tap{animation:tapPop .3s ease}
+@keyframes tapPop{0%{transform:scale(1)}35%{transform:scale(.86)}100%{transform:scale(1)}}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -426,16 +427,42 @@ const Speech = {
     speechSynthesis.onvoiceschanged = () => this.pick();
     setTimeout(() => { this.pick(); if(!this.voice) showVoiceBanner(); }, 2000);
   },
-  speak(text, slow){
-    if(!this.ok){ toast('Sprachausgabe wird von diesem Browser nicht unterstützt'); return; }
-    const u = new SpeechSynthesisUtterance(plainWord(text).toLowerCase());
-    u.lang = 'ru-RU';
-    if(this.voice) u.voice = this.voice;
-    u.rate = slow ? RATE_SLOW : RATE_NORMAL;
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
+  btn: null, watch: null, hinted: false,
+  // btn = die angetippte Taste: Sie pulsiert, solange vorgelesen wird
+  speak(text, slow, btn){
+    if(!this.ok){ toast('🔇 Dieser Browser kann nicht vorlesen', 3500); return; }
+    // iPhone: Der Stummschalter schaltet auch die Vorlese-Stimme stumm
+    if(IS_IOS && !this.hinted){ this.hinted = true; toast('🔈 Kein Ton? Stummschalter am iPhone aus & lauter stellen', 4500); }
+    const say = () => {
+      const u = new SpeechSynthesisUtterance(plainWord(text).toLowerCase());
+      u.lang = 'ru-RU';
+      try{ if(this.voice) u.voice = this.voice; }catch(e){}
+      u.rate = slow ? RATE_SLOW : RATE_NORMAL;
+      let started = false;
+      u.onstart = () => { started = true; this.mark(btn); };
+      u.onend = () => { if(this.btn === btn) this.mark(null); };
+      u.onerror = ev => {
+        this.mark(null);
+        if(ev.error !== 'interrupted' && ev.error !== 'canceled') toast(`🔇 Vorlesen hat nicht geklappt (${ev.error}). Tipp: ⚙️ → Stimme`, 4500);
+      };
+      clearTimeout(this.watch);
+      this.watch = setTimeout(() => {
+        if(!started) toast(this.voice ? '🔇 Die Stimme startet nicht – Lautstärke prüfen' : '🔇 Keine russische Stimme – Anleitung unter ⚙️', 4500);
+      }, 3000);
+      try{ speechSynthesis.resume(); }catch(e){}
+      speechSynthesis.speak(u);
+    };
+    // Läuft noch etwas? Erst stoppen, dann kurz warten – sonst verschlucken manche Handys das neue Wort.
+    if(speechSynthesis.speaking || speechSynthesis.pending){ speechSynthesis.cancel(); this.mark(null); setTimeout(say, 120); }
+    else say();
+  },
+  mark(btn){
+    document.querySelectorAll('button.speaking').forEach(b => b.classList.remove('speaking'));
+    this.btn = btn || null;
+    if(btn && btn.isConnected) btn.classList.add('speaking');
   }
 };
+const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function showVoiceBanner(){
   if(S.bannerHidden) return;
   $('#voiceBannerText').innerHTML = Speech.ok
@@ -445,13 +472,28 @@ function showVoiceBanner(){
 }
 const VOICE_HELP = `
   <h3>📱 iPhone / iPad</h3>
-  <ol><li>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen</li><li>„Russisch“ wählen und eine Stimme (z. B. Milena) laden</li><li>Fibel neu öffnen</li></ol>
-  <h3>🤖 Android</h3>
-  <ol><li>Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache)</li><li>Bei „Google Sprachausgabe“ auf ⚙️ → Sprachdaten installieren → Russisch</li><li>Fibel neu öffnen</li></ol>`;
+  <ol>
+    <li><b>Stummschalter</b> an der Seite ausschalten (kein Orange sichtbar) und lauter stellen – sonst bleibt die Stimme stumm.</li>
+    <li>Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen</li>
+    <li>„Russisch“ antippen → eine Stimme (z. B. „Milena“) laden ⬇️</li>
+    <li>Fibel ganz schließen (vom Bildschirm wischen) und neu öffnen</li>
+  </ol>
+  <h3>🤖 Android (Google)</h3>
+  <ol>
+    <li>Medien-Lautstärke hochstellen</li>
+    <li>Einstellungen → System → Sprachen → Sprachausgabe (Text-in-Sprache)</li>
+    <li>Bevorzugte Engine: „Google“ (Speech Services) → ⚙️ → Sprachdaten installieren → Russisch</li>
+    <li>Chrome / Fibel ganz schließen und neu öffnen</li>
+  </ol>
+  <h3>🤖 Samsung</h3>
+  <ol>
+    <li>Einstellungen → Allgemeine Verwaltung → Sprache → Text-zu-Sprache</li>
+    <li>Bevorzugte Engine auf „Google“ stellen, dann wie bei Android Russisch installieren</li>
+  </ol>`;
 
 /* ---------- Toast & Bottom-Sheet ---------- */
 let toastT;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); }
+function toast(msg, ms = 2200){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 function openSheet(html){
   $('#sheet').innerHTML = '<div class="grip"></div><button class="sheet-close" data-act="close" aria-label="Schließen">✕</button>' + html;
   const w = $('#sheetWrap'); w.classList.add('open'); w.setAttribute('aria-hidden','false');
@@ -612,10 +654,10 @@ function buildQuiz(mode){
   }
   Q = {mode, qs, i:0, score:0, answered:null, newBest:false};
 }
-function speakQuestion(slow){
+function speakQuestion(slow, btn){
   if(!Q || Q.i >= Q.qs.length) return;
   const t = Q.qs[Q.i].t;
-  Speech.speak(Q.mode === 'letters' ? t.name : t.ru, slow);
+  Speech.speak(Q.mode === 'letters' ? t.name : t.ru, slow, btn || document.querySelector('.bigspeak'));
 }
 function renderQuiz(){
   if(!Q){
@@ -700,11 +742,13 @@ function nextQuestion(){
   Q.i++; Q.answered = null;
   if(Q.i >= Q.qs.length){
     if(Q.score > S.best[Q.mode]){ S.best[Q.mode] = Q.score; Q.newBest = true; save(); }
+    renderQuiz();
     if(Q.score >= 7) Speech.speak('Молодец!');
   }else{
+    renderQuiz();
     speakQuestion();
   }
-  renderQuiz(); window.scrollTo(0,0);
+  window.scrollTo(0,0);
 }
 
 /* ---------- Einstellungen ---------- */
@@ -719,9 +763,11 @@ function openSettings(){
       <div class="stat"><span>Quiz-Rekorde</span><b>🔊 ${S.best.letters} · 📖 ${S.best.words}</b></div>
     </div>
     <h3>🔊 Stimme</h3>
-    <p>${!Speech.ok ? '⚠️ Dieser Browser unterstützt keine Sprachausgabe.' : v ? `✅ ${v.name} (${v.lang})` : '⚠️ Keine russische Stimme gefunden.'}</p>
-    <button class="btn block" data-act="say" data-text="Привет! Давай учить русский язык.">▶️ Stimme testen</button>
-    ${v ? '' : VOICE_HELP}
+    <p>${!Speech.ok ? '⚠️ Dieser Browser unterstützt keine Sprachausgabe.' : v ? `✅ Russische Stimme: ${v.name}` : '⚠️ Keine russische Stimme gefunden.'}
+      <br><small style="color:var(--muted)">Stimmen auf dem Gerät: ${Speech.ok ? speechSynthesis.getVoices().length : 0}</small></p>
+    <button class="btn block primary" data-act="say" data-text="Привет! Давай учить русский язык.">▶️ Stimme testen</button>
+    <p style="color:var(--muted);font-size:14px;margin-top:8px">Während vorgelesen wird, pulsiert die Taste blau. Pulsiert sie, aber du hörst nichts → Lautstärke/Stummschalter prüfen. Pulsiert sie gar nicht → Stimme fehlt (Anleitung unten).</p>
+    ${v ? `<details class="key"><summary>Anleitung: Russische Stimme installieren</summary>${VOICE_HELP}</details>` : VOICE_HELP}
     <h3>📲 Als App auf dem Handy</h3>
     <ol>
       <li><b>iPhone:</b> In Safari öffnen → Teilen-Symbol (□↑) → „Zum Home-Bildschirm“</li>
@@ -758,8 +804,26 @@ function setTab(t){
   window.scrollTo(0,0);
 }
 
+/* ---------- Drück-Feedback ---------- */
+// iPhone-Safari zeigt den gedrückten Zustand nur, wenn es einen touchstart-Listener gibt
+document.addEventListener('touchstart', () => {}, {passive:true});
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('button');
+  if(b && !b.disabled) b.classList.add('pressed');
+}, {passive:true});
+const unpress = () => setTimeout(() => document.querySelectorAll('button.pressed').forEach(b => b.classList.remove('pressed')), 100);
+document.addEventListener('pointerup', unpress, {passive:true});
+document.addEventListener('pointercancel', unpress, {passive:true});
+// Nach jedem Tipp „ploppt“ die Taste kurz (auch bei ganz schnellem Antippen sichtbar)
+function tapFx(b){
+  b.classList.remove('tap'); void b.offsetWidth; b.classList.add('tap');
+  setTimeout(() => b.classList.remove('tap'), 320);
+}
+
 /* ---------- Klicks (ein zentraler Handler) ---------- */
 document.addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if(btn && !btn.disabled) tapFx(btn);
   const tab = e.target.closest('[data-tab]');
   if(tab){ setTab(tab.dataset.tab); return; }
   if(e.target === $('#sheetWrap')){ closeSheet(); return; }
@@ -768,15 +832,15 @@ document.addEventListener('click', e => {
   const d = b.dataset, i = +d.i;
   switch(d.act){
     case 'letter': openLetter(i); break;
-    case 'say': Speech.speak(d.text, d.slow === '1'); break;
+    case 'say': Speech.speak(d.text, d.slow === '1', b); break;
     case 'learnLetter': toggleLetter(i); break;
     case 'learnWord': toggleWord(i); break;
     case 'syl':
-      b.classList.add('merge'); Speech.speak(d.text, S.slow);
+      b.classList.add('merge'); Speech.speak(d.text, S.slow, b);
       clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('merge'), 1600); break;
     case 'toggleSlow': S.slow = !S.slow; save(); { const y = scrollY; renderSyllables(); scrollTo(0,y); } break;
     case 'quizStart': buildQuiz(d.mode); renderQuiz(); speakQuestion(); window.scrollTo(0,0); break;
-    case 'quizSay': speakQuestion(d.slow === '1'); break;
+    case 'quizSay': speakQuestion(d.slow === '1', b); break;
     case 'quizAnswer': answerQuiz(+d.k); break;
     case 'quizNext': nextQuestion(); break;
     case 'quizMenu': Q = null; renderQuiz(); break;
