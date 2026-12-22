@@ -94,6 +94,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 .row{display:flex;gap:10px} .row>.btn{flex:1}
 .lchips{display:flex;flex-wrap:wrap;gap:6px}
 .lchip{min-width:40px;height:40px;padding:0 6px;border-radius:12px;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:19px}
+.lchip.txt{height:auto;min-height:40px;padding:5px 10px;font-size:17px}   /* Wörter und ganze Sätze statt einzelner Buchstaben */
 .lchip.t-vowel{background:var(--red-soft);border-color:var(--red-line)}
 .lchip.t-consonant{background:var(--blue-soft);border-color:var(--blue-line)}
 .lchip.t-sign{background:var(--gray-soft);border-color:var(--gray-line)}
@@ -199,10 +200,27 @@ html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:ins
 .wcard{display:grid;grid-template-columns:58px 1fr auto;gap:12px;align-items:center;background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:12px}
 .w-emoji{font-size:38px;width:58px;height:58px;display:grid;place-items:center;border-radius:16px;background:var(--bg)}
 .w-ru{font-size:25px;line-height:1.2;text-align:left}
+.w-ru .aw{flex-wrap:wrap}   /* lange Wörter brechen auf schmalen Handys an einer Silbe um */
 .w-laut{color:var(--muted);font-size:14px;font-weight:800}
 .w-de{font-weight:900}
 .w-btns{display:flex;flex-direction:column;gap:6px}
 .intl{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;background:var(--green-soft);color:var(--green);border-radius:99px;padding:2px 8px;margin-left:6px;vertical-align:2px}
+/* Themen zum Aufklappen */
+.theme{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);margin-bottom:10px}
+.theme summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:20px;cursor:pointer;touch-action:manipulation}
+.theme summary::-webkit-details-marker{display:none}
+.theme summary::before{content:"";flex:none;width:9px;height:9px;border:solid var(--muted);border-width:0 3px 3px 0;rotate:-45deg;transition:rotate .2s}
+.theme[open] summary::before{rotate:45deg}
+.theme summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.th-e{font-size:30px;line-height:1}
+.th-t{min-width:0}
+.th-t b{display:block;font-family:var(--display);font-size:17px;line-height:1.25}
+.th-t small{color:var(--muted);font-weight:800;font-size:14px}
+.th-in{padding:0 12px 14px}
+.th-in>p{margin:0 4px 10px}
+.th-in .wlist{margin-top:14px}
+.th-in .wcard{background:var(--bg);box-shadow:none}
+.th-in .w-emoji{background:var(--surface)}
 .locked-group{display:flex;align-items:center;gap:12px;background:var(--locked);border:2px dashed var(--line);border-radius:20px;padding:14px;color:var(--muted);font-weight:800}
 
 /* ---------- Training ---------- */
@@ -468,6 +486,18 @@ input[type="search"].name-in{margin-top:12px;font-size:16px;-webkit-appearance:n
 .mcard.done span{color:inherit}
 .mcard .me{display:block;margin-bottom:2px}
 @keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ---------- Satzbau ---------- */
+.b-de{font-family:var(--display);font-size:21px;font-weight:700;line-height:1.35;text-align:center;text-wrap:balance}
+.b-line,.b-bank{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.b-line{align-items:center;min-height:84px;padding:12px;border-radius:20px;background:var(--surface);border:2px dashed var(--line)}
+.b-line .ph{font-weight:800;color:var(--muted);text-align:center}
+.b-line.ok{border:2px solid var(--green);background:var(--green-soft)}
+.b-line.no{border:2px solid var(--red);background:var(--red-soft)}
+.b-bank{margin-top:20px}
+.wtile{min-height:54px;padding:8px 15px;border-radius:16px;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px;font-weight:900;font-size:22px;line-height:1.2}
+.wtile.gap{color:transparent;background:var(--locked);border-style:dashed;border-bottom-width:2px;user-select:none}
+.b-sol{font-size:24px;margin-bottom:2px}
 
 /* ---------- Schreiben üben ---------- */
 .wr-seg{max-width:340px;margin:0 auto 12px}
