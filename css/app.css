@@ -392,6 +392,8 @@ button.tap{animation:tapPop .3s ease}
 /* ---------- Heute-Karte, Quiz-Karte, Auswahl ---------- */
 .today{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:14px;background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;border:2px solid var(--blue-line)}
 .today.ok{border-color:var(--green-line)}
+.backup-card{margin-top:14px;border:2px solid var(--gold-line)}
+.backup-card .row{margin-top:12px}
 .today .ic{font-size:30px;line-height:1;flex:none}
 .today b{display:block;font-size:17px;line-height:1.25}
 .today .s{display:block;font-size:14px;color:var(--muted);font-weight:700;margin-top:2px}

@@ -49,6 +49,7 @@ const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'r
   theme:'auto', kbd:'app', srs:{}, quiz:{mode:'typeHear', pool:'mine', len:10},
   // neu: Tagesziel, Sterne pro Tag (für das Wochen-Diagramm), Antwort-Statistik, Merkliste, Abzeichen, Schreib-Sterne
   goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print',
+  backup:{day:0, stars:0, later:0},   // letztes Backup (Tag und Sternestand) und bis wann die Erinnerung ruht
   themes:{}});   // begonnene Themenpakete: Kurzname → Tag, an dem du angefangen hast
 let S = loadState();
 function loadState(){
@@ -61,6 +62,7 @@ function loadState(){
     s.streak = Object.assign({count:0, last:'', max:0}, typeof s.streak === 'object' && s.streak ? s.streak : {});
     s.streak.max = Math.max(s.streak.max || 0, s.streak.count || 0);
     if(!GOALS.includes(s.goal)) s.goal = 10;
+    s.backup = Object.assign(freshState().backup, typeof s.backup === 'object' && s.backup ? s.backup : {});
     s.quiz = Object.assign(freshState().quiz, typeof s.quiz === 'object' && s.quiz ? s.quiz : {});
     return s;
   }catch(e){ return freshState(); }
@@ -307,12 +309,42 @@ function openSheet(html, keepScroll){
   sh.scrollTop = keepScroll ? top : 0;
   const w = $('#sheetWrap'); w.classList.add('open'); w.setAttribute('aria-hidden','false');
   document.body.style.overflow = 'hidden';
+  syncBack();
 }
 function closeSheet(){
   const w = $('#sheetWrap'); w.classList.remove('open'); w.setAttribute('aria-hidden','true');
   if(!$('#player').classList.contains('open')) document.body.style.overflow = '';
   sheetLetter = -1;
+  syncBack();
 }
+
+/* ---------- Zurück-Taste (Android) und Zurück-Geste ----------
+   Der Browser kennt nur Seiten, keine Fenster in einer Seite. Deshalb legen wir beim Öffnen einer Lektion
+   oder eines Fensters einen zusätzlichen Eintrag in den Browser-Verlauf. „Zurück“ verbraucht dann diesen
+   Eintrag (das Ereignis heißt „popstate“), und wir schließen das Fenster, statt die App zu verlassen. */
+let backBusy = false, backTimer;   // backBusy = wir gehen gerade selbst zurück, das ist kein Tastendruck
+const backArmed = () => !!(history.state && history.state.fibel);
+const sheetOpen = () => $('#sheetWrap').classList.contains('open');
+if('scrollRestoration' in history) history.scrollRestoration = 'manual';   // sonst springt die Seite beim Zurückgehen
+// Verlauf an die Anzeige anpassen. Kurz verzögert, weil oft ein Fenster zu- und sofort das nächste aufgeht.
+function syncBack(){
+  clearTimeout(backTimer);
+  backTimer = setTimeout(() => {
+    if(backBusy) return;   // popstate ruft uns gleich noch einmal auf
+    const open = !!P || sheetOpen();
+    if(open && !backArmed()) history.pushState({fibel:1}, '');
+    else if(!open && backArmed()){ backBusy = true; history.back(); }
+  }, 0);
+}
+window.addEventListener('popstate', () => {
+  if(backBusy) backBusy = false;
+  else if(!backArmed()){                       // echter Druck auf „Zurück“
+    if($('#ask').open) $('#ask').close();      // Rückfrage offen: wie „Weitermachen“
+    else if(sheetOpen()) closeSheet();
+    else if(P) requestClose();                 // fragt mitten in der Lektion nach
+  }
+  syncBack();
+});
 
 /* ---------- Buchstaben-Karte (ABC-Ansicht & Lektion) ---------- */
 function letterCard(l){
@@ -393,6 +425,7 @@ function renderReise(){
       </div>
     </section>
     ${reviewCardHTML()}
+    ${backupCardHTML()}
     <h2 class="sec-h">Deine Route · Москва → Владивосток</h2>
     <div class="route">
       ${LESSONS.map((L,i) => {
@@ -665,13 +698,34 @@ function renderProfil(){
     </section>
     <button class="btn block" style="margin-top:14px" data-act="settings">⚙️ Einstellungen</button>`;
 }
+/* ---------- Fortschritt schützen ----------
+   1. Den Browser bitten, unsere Daten bei vollem Gerät nicht von selbst zu löschen.
+   2. Ab und zu an ein Backup erinnern: wenn seit dem letzten viel dazugekommen ist. */
+const BACKUP_DAYS = 14, BACKUP_STARS = 50;
+let persistAsked = false;
+function protectStorage(){
+  if(persistAsked || !navigator.storage || !navigator.storage.persist) return;
+  persistAsked = true;
+  navigator.storage.persisted().then(on => on || navigator.storage.persist()).catch(() => {});
+}
+function backupDue(){
+  const b = S.backup, t = dayNum();
+  return S.stars - b.stars >= BACKUP_STARS && t - b.day >= BACKUP_DAYS && t >= b.later;
+}
+function backupCardHTML(){
+  if(!backupDue()) return '';
+  return `<section class="card backup-card"><b>💾 Zeit für ein Backup</b>
+    <div class="small muted">${S.backup.day ? `Dein letztes ist ${dayNum() - S.backup.day} Tage alt.` : 'Du hast deinen Fortschritt noch nie gesichert.'} Er liegt nur in diesem Browser.</div>
+    <div class="row"><button class="btn primary" data-act="export">Sichern</button><button class="btn" data-act="backupLater">Später</button></div></section>`;
+}
 function exportBackup(){
+  S.backup = {day:dayNum(), stars:S.stars, later:0}; save();
   const d = new Date(), name = `russisch-fibel-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
   const blob = new Blob([JSON.stringify({app:'russisch-fibel', version:1, saved:d.toISOString(), state:S}, null, 1)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  toast('💾 Backup-Datei gespeichert');
+  setTab(S.tab, true); toast('💾 Backup-Datei erstellt');
 }
 async function importBackup(file){
   let o;
@@ -681,7 +735,7 @@ async function importBackup(file){
   const n = Array.isArray(o.state.learned) ? o.state.learned.length : 0;
   if(!await ask({title:'Backup einspielen?', text:`Der Fortschritt auf diesem Gerät wird ersetzt durch das Backup vom ${when} (${+o.state.stars || 0} Sterne, ${n} Buchstaben).`, yes:'Einspielen', no:'Abbrechen'})) return;
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(o.state)); }catch(e){}
-  S = loadState(); S.tab = 'profil'; save(); applyTheme(); updateHeader(); seedWords(); checkBadges(true);
+  S = loadState(); S.tab = 'profil'; S.backup = {day:dayNum(), stars:S.stars, later:0}; save(); applyTheme(); updateHeader(); seedWords(); checkBadges(true);
   setTab('profil', true); toast('✅ Backup eingespielt');
 }
 
@@ -1305,7 +1359,7 @@ function openPlayer(){
   closeSheet();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $('#player').classList.add('open'); document.body.style.overflow = 'hidden';
-  renderPlayer();
+  renderPlayer(); syncBack();
 }
 // Schließen mit Rückfrage, falls man mitten in einer Lektion oder Runde steckt
 async function requestClose(){
@@ -1326,7 +1380,7 @@ function closePlayer(){
   if(Speech.ok) speechSynthesis.cancel();
   $('#typeIn').blur(); $('#pType').hidden = true;
   $('#player').classList.remove('open'); document.body.style.overflow = '';
-  P = null; setTab(S.tab, true);
+  P = null; setTab(S.tab, true); syncBack();
 }
 const STEP_LABEL = {intro:'Abfahrt', letter:'Neue Buchstaben', syl:'Silben lesen', word:'Wörter entziffern', q:'Test', done:'Ankunft'};
 function renderPlayer(){
@@ -1446,6 +1500,7 @@ function pNext(){
   renderPlayer(); autoSpeak();
 }
 function finish(){
+  protectStorage();
   if(P.kind === 'lesson'){
     const r = P.score / P.total, stars = r === 1 ? 3 : r >= 0.83 ? 2 : r >= 0.66 ? 1 : 0;
     const newLetters = [];
@@ -1701,6 +1756,7 @@ document.addEventListener('click', e => {
     case 'wFilter': wordsUI.filter = d.v; renderWordList(); break;
     case 'setGoal': S.goal = +d.v; save(); setTab(S.tab, true); break;
     case 'export': exportBackup(); break;
+    case 'backupLater': S.backup.later = dayNum() + BACKUP_DAYS; save(); setTab(S.tab, true); break;
     case 'import': $('#importFile').click(); break;
     case 'qSay': { const st = P.steps[P.at]; Speech.speak(qSpeakText(st.q), d.slow === '1', b); break; }
     case 'pClose': requestClose(); break;
@@ -1782,6 +1838,7 @@ Speech.init();
 seedWords();          // freigeschaltete Wörter in die Lernkartei legen (auch für ältere Spielstände)
 checkBadges(true);    // schon verdiente Abzeichen still nachtragen
 setTab(S.tab, true);
+syncBack();            // nach einem Neuladen mitten in einer Lektion den übrigen Verlaufs-Eintrag entfernen
 
 // Offline-Modus: Der Service Worker (sw.js) speichert die App auf dem Gerät.
 // Er funktioniert nur über http(s), nicht wenn man die Datei direkt per Doppelklick öffnet.
