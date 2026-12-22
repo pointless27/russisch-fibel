@@ -52,11 +52,12 @@ p{margin:0 0 10px}
   padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--glass);
   -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.logo{flex:none;width:38px;height:38px;border-radius:12px;background:var(--navy);color:#fff;display:grid;place-items:center;
-  font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:-.02em}
-.logo b{color:#ff8a94}
-.brand h1{font-family:var(--display);font-size:17px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand small{display:block;color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Logo: eine Lok von vorn, als Vektorgrafik (SVG) direkt in index.html. Die Farben kommen von hier. */
+.logo{flex:none;width:40px;height:40px;border-radius:13px;background:var(--navy);display:grid;place-items:center;padding:0}
+.logo svg{width:100%;height:100%;display:block}
+.lg-body{fill:#fff} .lg-win{fill:#1b2a4e} .lg-stripe{fill:#e63946} .lg-lamp{fill:#f2b32c}
+.lg-rail{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;opacity:.75}
+.brand h1{font-family:var(--display);font-size:19px;font-weight:700;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stat-pill{display:flex;align-items:center;gap:3px;border-radius:999px;padding:5px 10px;font-weight:900;font-size:15px;flex:none}
 .stat-pill.fire{background:var(--fire-bg);color:var(--fire-ink)}
 .stat-pill.star{background:var(--gold-soft);color:var(--gold-ink)}
@@ -78,7 +79,9 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + env(saf
 
 /* ---------- Bausteine ---------- */
 .card{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}
-.sec-h{font-family:var(--display);font-size:16px;font-weight:700;margin:26px 2px 12px}
+.sec-h{font-family:var(--display);font-size:16px;font-weight:700;margin:30px 2px 12px}
+.sec-h.first{margin-top:6px}
+.sec-h small{font-family:var(--font);font-size:14px;color:var(--muted);font-weight:800;margin-left:6px}
 .kicker{font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 20px;border-radius:16px;
   font-weight:900;font-size:17px;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px}
@@ -133,10 +136,6 @@ html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:ins
   background:conic-gradient(var(--gold) calc(var(--p)*1%), rgba(255,255,255,.14) 0)}
 .ring>div{width:56px;height:56px;border-radius:50%;background:#1b2b4f;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .ring b{font-size:15px} .ring small{font-size:10px;color:#c9d5ee;font-weight:800;margin-top:2px}
-.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 14px}
-.hero-stats div{background:rgba(255,255,255,.08);border-radius:16px;padding:9px 6px;text-align:center}
-.hero-stats b{display:block;font-family:var(--display);font-size:17px;font-weight:700}
-.hero-stats span{font-size:12px;color:#c9d5ee;font-weight:700}
 /* Strecke mit den 8 Stationen als Punkte */
 .line{position:relative;height:30px;margin:6px 10px 0}
 .line::before{content:"";position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:rgba(255,255,255,.22)}
@@ -169,6 +168,14 @@ html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:ins
 .st-city{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.15;margin-top:2px}
 .st-city small{font-family:var(--font);font-size:14px;color:var(--muted);font-weight:800;margin-left:6px}
 .st-title{font-weight:900;margin:4px 0 8px;color:var(--ink-2)}
+.st-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Geschaffte und gesperrte Stationen sind schmal, damit die aktuelle Station heraussticht */
+.station.done .st-card,.station.locked .st-card{padding:10px 14px}
+.station.done .st-city,.station.locked .st-city{font-size:17px}
+.station.done .st-stars{font-size:16px;flex:none}
+.st-head .st-city{min-width:0;overflow-wrap:anywhere}
+.station.done .st-city small{display:none}   /* die Stadt kann man nach der Station selbst lesen */
+.th-n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--gold-soft);color:var(--gold-ink);display:grid;place-items:center;font-weight:900}
 .station.locked .st-city,.station.locked .st-title{color:var(--locked-ink)}
 .st-foot{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:900;font-size:15px}
 .st-stars{color:var(--gold);font-size:19px;letter-spacing:2px}
@@ -221,15 +228,19 @@ html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:ins
 .th-in .wlist{margin-top:14px}
 .th-in .wcard{background:var(--bg);box-shadow:none}
 .th-in .w-emoji{background:var(--surface)}
+.locked-group.slim{padding:10px 14px;font-size:15px;margin-bottom:10px;border-radius:16px}
+.word-q{margin-top:0}
 .locked-group{display:flex;align-items:center;gap:12px;background:var(--locked);border:2px dashed var(--line);border-radius:20px;padding:14px;color:var(--muted);font-weight:800}
 
 /* ---------- Training ---------- */
 .tgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{text-align:left;background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px 14px;display:flex;flex-direction:column;gap:6px;min-height:170px;border:2px solid transparent}
-.tile .e{font-size:34px}
-.tile b{font-size:17px;line-height:1.2}
-.tile span{font-size:14px;color:var(--muted);font-weight:700;line-height:1.3}
-.tile .rec{margin-top:auto;font-size:12px;font-weight:900;color:var(--gold-ink);background:var(--gold-soft);border-radius:99px;padding:2px 9px;align-self:flex-start}
+/* Übungs-Kachel: Symbol links, Name rechts. Die Beschreibung steht in der aufklappbaren Übersicht darunter. */
+.tile{text-align:left;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:12px;display:flex;align-items:center;gap:10px;min-height:64px;border:2px solid transparent}
+.tile .e{font-size:26px;flex:none}
+.tile .tx{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile b{font-size:15px;line-height:1.2}
+.tile .tx span{font-size:12px;color:var(--muted);font-weight:800;line-height:1.2}
+.tile .tx .rec{color:var(--gold-ink);background:var(--gold-soft);border-radius:99px;padding:2px 8px;align-self:flex-start}
 .tile:disabled{opacity:.55;box-shadow:none;border:2px dashed var(--line);background:var(--locked)}
 
 /* ---------- Bottom-Sheet ---------- */
@@ -382,6 +393,12 @@ details.key{margin-top:10px;font-size:15px}
 details.key summary{font-weight:900;color:var(--c-cons);cursor:pointer;padding:4px 0}
 details.key ul{margin:6px 0 0;padding-left:20px}
 details.key li{margin:3px 0}
+/* Aufklappbare Erklärung unter einem Abschnitt */
+details.hint{margin-top:16px}
+details.hint summary{color:var(--muted);font-size:14px}
+.hint-in{color:var(--ink-2);font-weight:700;margin-top:6px}
+.hint-in p{margin:0 0 6px} .hint-in ol{margin:6px 0 0;padding-left:20px}
+.card details.hint{margin-top:10px}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800}
 
 /* ---------- Drück-Feedback ---------- */
@@ -524,9 +541,9 @@ input[type="search"].name-in{margin-top:12px;font-size:16px;-webkit-appearance:n
 .pf-head{display:flex;align-items:center;gap:14px}
 .pf-ava{flex:none;width:64px;height:64px;border-radius:20px;background:var(--navy);color:#fff;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:28px}
 .pf-name{font-family:var(--display);font-weight:700;font-size:21px;line-height:1.2;overflow-wrap:anywhere}
-.pstats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
-.pstat{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:14px}
-.pstat b{display:block;font-family:var(--display);font-size:20px;font-weight:700;line-height:1.2}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.pstat{background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:12px 8px;text-align:center}
+.pstat b{display:block;font-family:var(--display);font-size:16px;font-weight:700;line-height:1.2;white-space:nowrap}
 .pstat span{display:block;font-size:13px;color:var(--muted);font-weight:700;line-height:1.3;margin-top:3px}
 /* Wochen-Diagramm: sieben Balken, die gestrichelte Linie ist das Tagesziel */
 .week{position:relative;list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px}
