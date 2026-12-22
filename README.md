@@ -10,6 +10,7 @@ als Zugreise von Moskau nach Wladiwostok. Läuft komplett im Browser, ohne Serve
 | `index.html` | Das Grundgerüst der Seite (Kopfzeile, Navigation, Dialoge) |
 | `css/app.css` | Das gesamte Aussehen, inklusive Dunkelmodus und Computer-Layout |
 | `js/data-ru.js` | **Nur Inhalte**: Buchstaben, Stationen, Wörter, Bonus-Pakete, Themenpakete, Tastatur |
+| `js/grammatik-ru.js` | **Nur Inhalte**: Grammatik-Reise (`GRAMMAR`) und Dialoge (`DIALOGS`) |
 | `js/app.js` | **Nur Logik**: Lernkartei, Aufgaben, Spiele, Profil, Speichern |
 | `sw.js` | Service Worker: speichert die App auf dem Gerät, damit sie offline läuft |
 | `tests/`, `package.json`, `.github/` | Automatische Tests, für die App selbst nicht nötig |
@@ -34,6 +35,25 @@ Mit `luecke:['richtige Form','falsch','falsch']` kommt ein Satz in den Lückente
 `luecke:['Берлине','Берлин','Берлина']`. Die richtige Form steht zuerst und genau so im Satz.
 
 Einträge aus Themen kommen in Portionen von fünf pro Tag ins Training (`PORTION` in `js/app.js`).
+
+## Grammatik und Dialoge eintragen
+
+Beides steht in `js/grammatik-ru.js`, hier ohne Silbenstriche. Eine Grammatik-Aufgabe besteht aus
+Satz, Formen (die richtige zuerst), Übersetzung, Bild und Erklärung:
+
+```js
+['Я живу́ в Москве́.',['Москве','Москва','Москву'],'Ich wohne in Moskau.','🏙️','Wo? -а wird -е.'],
+```
+
+In Dialogen ist `'a'` das Gegenüber und `'du'` der Lernende. Eigene Zeilen haben zusätzlich
+eine Aufgabe und zwei Sätze, die nicht zur Aufgabe passen:
+
+```js
+['a','Как дела́?','Wie geht’s?'],
+['du','Хорошо́!','Gut!','Dir geht es gut.',[['Пло́хо.','Schlecht.'],['Пока́!','Tschüss!']]],
+```
+
+Die `id` einer Station oder eines Dialogs nie ändern, sie steht im Spielstand.
 
 ## Tests
 

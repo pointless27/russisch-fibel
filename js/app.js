@@ -2,7 +2,7 @@
 /* =====================================================================
    AB HIER: APP-LOGIK
    ===================================================================== */
-const TEST_N = 6, TRAIN_N = 10;
+const TEST_N = 6, TRAIN_N = 10, GRAM_N = 8;   // Aufgaben pro Test, Training und Grammatik-Station
 const GOALS = [5, 10, 20, 30];   // wählbare Tagesziele (Sterne pro Tag)
 const RATE_NORMAL = 0.9, RATE_SLOW = 0.5, RATE_SYL = 0.55;
 
@@ -38,6 +38,8 @@ function arcs(text){
     return `<span class="arc">${colorize(m[1])}</span>${esc(m[2].replace('=', '-'))}`;
   }).join('')}</span>`).join(' ')}</span>`;
 }
+// Russischer Text ohne Silbenbögen: nur Farben und Betonung (Grammatik und Dialoge)
+const ruText = s => colorize(joinSyl(s));
 const sylText = s => typeof s === 'string' ? s : s.s;
 const sylLaut = s => typeof s === 'string' ? [...s].map(ch => SOUND_OF[ch] || '').join('') : s.laut;
 const stars3 = n => [1,2,3].map(k => `<span class="${k <= n ? '' : 'off'}">★</span>`).join('');
@@ -51,13 +53,14 @@ const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'r
   goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print',
   backup:{day:0, stars:0, later:0},   // letztes Backup (Tag und Sternestand) und bis wann die Erinnerung ruht
   portionDay:0,   // Tag, an dem zuletzt neue Einträge aus einem Thema dazukamen
+  gram:{}, route:'abc',   // Sterne pro Grammatik-Station (Kurzname → 1 bis 3) und welche Strecke der Reise-Tab zeigt
   themes:{}});   // begonnene Themenpakete: Kurzname → Tag, an dem du angefangen hast
 let S = loadState();
 function loadState(){
   try{
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     const s = Object.assign(freshState(), raw || {});
-    ['best','lessons','srs','days','badges','written','themes'].forEach(k => { if(typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k])) s[k] = {}; });
+    ['best','lessons','srs','days','badges','written','themes','gram'].forEach(k => { if(typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k])) s[k] = {}; });
     ['learned','learnedWords','favs'].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
     s.stats = Object.assign({r:0, w:0}, typeof s.stats === 'object' && s.stats ? s.stats : {});
     s.streak = Object.assign({count:0, last:'', max:0}, typeof s.streak === 'object' && s.streak ? s.streak : {});
@@ -424,12 +427,62 @@ function toggleLetter(i){
 }
 
 /* ---------- 1. Reise ---------- */
+// Der Reise-Tab hat drei Strecken: Alphabet, Grammatik und Dialoge. S.route merkt sich, welche offen ist.
+const ROUTES = {abc:['Alphabet','Москва → Владивосток'], gram:['Grammatik','Москва → Петербург'], dlg:['Dialoge','Kleine Gespräche']};
+function routeSeg(){
+  return `<div class="seg route-seg">${Object.keys(ROUTES).map(k => `<button class="${S.route === k ? 'sel' : ''}" aria-pressed="${S.route === k}" data-act="route" data-v="${k}">${ROUTES[k][0]}</button>`).join('')}</div>`;
+}
+// Eine Haltestelle auf der Strecke. Alphabet und Grammatik benutzen dieselbe Karte.
+function stationHTML({L, i, act, stars, open, isCur, extra}){
+  const cls = stars ? 'done' : isCur ? 'current' : open ? '' : 'locked';
+  const node = stars ? '★' : isCur ? '🚂' : open ? '🚉' : '🔒';
+  const foot = stars ? `<span class="st-stars">${stars3(stars)}</span><span class="st-go" style="color:var(--muted)">Wiederholen ›</span>`
+    : isCur ? `<span class="st-go">Jetzt lernen ›</span>`
+    : `<span class="muted">🔒 Erst Station ${i} schaffen</span>`;
+  return `
+    <div class="station ${cls}">
+      <div class="node">${node}</div>
+      <button class="st-card" data-act="${act}" data-i="${i}" ${open ? '' : 'disabled'}>
+        <div class="st-kicker">Station ${i+1} · ca. ${L.km} km</div>
+        <div class="st-city">${joinSyl(L.city)}<small>${L.cityDe}</small></div>
+        <div class="st-title">${L.title}</div>
+        ${extra}
+        <div class="st-foot">${foot}</div>
+      </button>
+    </div>`;
+}
+// Grammatik und Dialoge bestehen aus ganzen Sätzen, deshalb öffnen sie erst, wenn alle Buchstaben bekannt sind
+const lockedRouteHTML = () => `<section class="card center"><div style="font-size:44px">🔒</div><b>Erst das Alphabet</b>
+  <p class="muted" style="margin:6px 0 12px">Hier liest du ganze Sätze. Das geht los, sobald du Station 7 geschafft hast und alle Buchstaben kennst.</p>
+  <button class="btn primary block" data-act="route" data-v="abc">Zur Alphabet-Strecke</button></section>`;
+const gramOpen = i => knowsAbc() && (i === 0 || !!S.gram[GRAMMAR[i-1].id]);
+function gramRouteHTML(){
+  const n = GRAMMAR.filter(G => S.gram[G.id]).length, cur = GRAMMAR.findIndex(G => !S.gram[G.id]);
+  return `<section class="card"><b>Mit dem Nachtzug nach Petersburg 🌙</b>
+      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Sieben Stationen Grammatik. An jeder gibt es eine kurze Erklärung und dann ${GRAM_N} Aufgaben. ${n} von ${GRAMMAR.length} geschafft.</p></section>
+    <h2 class="sec-h">Deine Route · Москва → Петербург</h2>
+    <div class="route">${GRAMMAR.map((L,i) => stationHTML({L, i, act:'startGram', stars:S.gram[L.id], open:gramOpen(i), isCur:i === cur,
+      extra:`<div class="small muted">${L.sub}</div>`})).join('')}</div>`;
+}
+function dlgRouteHTML(){
+  return `<section class="card"><b>Kleine Gespräche 💬</b>
+      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Dein Gegenüber sagt etwas, du wählst die passende Antwort. Die Übersetzung kannst du jederzeit aufdecken.</p></section>
+    <div class="dlg-list">${DIALOGS.map(D => { const best = S.best['dlg:' + D.id];
+      return `<button class="dlg-card" data-act="startDialog" data-id="${D.id}"><span class="e">${D.emoji}</span>
+        <span><b>${D.title}</b><small>${D.sub}</small></span><span class="rec">${best ? `${best}/${D.q.length} ⭐` : 'Neu ›'}</span></button>`; }).join('')}</div>`;
+}
 function renderReise(){
+  if(!ROUTES[S.route]) S.route = 'abc';
+  $('#pageSub').textContent = ROUTES[S.route][1];
+  if(S.route !== 'abc'){
+    view.innerHTML = routeSeg() + (!knowsAbc() ? lockedRouteHTML() : S.route === 'gram' ? gramRouteHTML() : dlgRouteHTML());
+    return;
+  }
   const cur = currentLesson(), nPassed = LESSONS.filter((L,i) => passed(i)).length;
   const pct = Math.min(100, Math.round(todayStars() / S.goal * 100));
   const trackPct = (cur < 0 ? 1 : cur / (LESSONS.length - 1)) * 100;
   const L = cur >= 0 ? LESSONS[cur] : null;
-  view.innerHTML = `
+  view.innerHTML = `${routeSeg()}
     <section class="hero">
       <div class="hero-top">
         <div><div class="hero-hi">Приве́т! 👋</div><div class="hero-t">Mit dem Zug durchs kyrillische Alphabet – von Moskau bis Wladiwostok.</div></div>
@@ -448,34 +501,17 @@ function renderReise(){
       <div class="line-ends"><span>Москва</span><span>Владивосток</span></div>
       <div class="hero-stub">
       ${L ? `<button class="btn cta" data-act="startLesson" data-i="${cur}">▶ ${nPassed ? 'Weiterfahren' : 'Reise starten'}: ${noStress(L.city)}</button>`
-          : `<button class="btn cta" data-act="goTab" data-tab-go="training">🏆 Ziel erreicht – ab ins Training</button>`}
+          : `<button class="btn cta" data-act="route" data-v="gram">🏆 Weiter zur Grammatik</button>`}
       </div>
     </section>
     ${reviewCardHTML()}
     ${backupCardHTML()}
     <h2 class="sec-h">Deine Route · Москва → Владивосток</h2>
     <div class="route">
-      ${LESSONS.map((L,i) => {
-        const done = passed(i), open = unlocked(i), isCur = i === cur;
-        const cls = done ? 'done' : isCur ? 'current' : open ? '' : 'locked';
-        const node = done ? '★' : isCur ? '🚂' : open ? '🚉' : '🔒';
-        const chips = L.letters.length
+      ${LESSONS.map((L,i) => stationHTML({L, i, act:'startLesson', stars:S.lessons[i], open:unlocked(i), isCur:i === cur,
+        extra: L.letters.length
           ? `<div class="lchips">${L.letters.map(up => `<span class="lchip t-${LETTER_BY[up].type}">${up}</span>`).join('')}</div>`
-          : `<div class="lchips"><span class="lchip" style="padding:0 12px;font-size:15px">📜 Sätze lesen</span></div>`;
-        const foot = done ? `<span class="st-stars">${stars3(S.lessons[i])}</span><span class="st-go" style="color:var(--muted)">Wiederholen ›</span>`
-          : isCur ? `<span class="st-go">Jetzt lernen ›</span>`
-          : `<span class="muted">🔒 Erst Station ${i} schaffen</span>`;
-        return `
-        <div class="station ${cls}">
-          <div class="node">${node}</div>
-          <button class="st-card" data-act="startLesson" data-i="${i}" ${open ? '' : 'disabled'}>
-            <div class="st-kicker">Station ${i+1} · ca. ${L.km} km</div>
-            <div class="st-city">${L.city}<small>${L.cityDe}</small></div>
-            <div class="st-title">${L.title}</div>
-            ${chips}
-            <div class="st-foot">${foot}</div>
-          </button>
-        </div>`; }).join('')}
+          : `<div class="lchips"><span class="lchip" style="padding:0 12px;font-size:15px">📜 Sätze lesen</span></div>`})).join('')}
     </div>
     <div class="prof"><span class="prof-ava">🧑‍🏫</span><div><b>Prof. Буквин · Tipp des Tages</b>${PROF_TIPS[dayNum() % PROF_TIPS.length]}</div></div>`;
 }
@@ -673,6 +709,8 @@ const BADGES = [
   {id:'st500',   e:'💫', t:'Sternenhimmel',      d:'500 Sterne gesammelt',               ok:() => S.stars >= 500},
   {id:'write10', e:'✍️', t:'Schönschrift',       d:'10 Buchstaben nachgezeichnet',       ok:() => Object.keys(S.written).length >= 10},
   {id:'sure10',  e:'🧠', t:'Sitzt fest',         d:'10 Buchstaben mit voller Sicherheit', ok:() => S.learned.filter(up => levelOf(up) === 3).length >= 10},
+  {id:'gram',    e:'🌙', t:'Weiße Nächte',       d:'Alle Grammatik-Stationen geschafft', ok:() => GRAMMAR.every(G => S.gram[G.id])},
+  {id:'dlg',     e:'💬', t:'Plaudertasche',      d:'Alle Dialoge geführt',               ok:() => DIALOGS.every(D => S.best['dlg:' + D.id])},
 ];
 function checkBadges(silent){
   const got = BADGES.filter(b => !S.badges[b.id] && b.ok());
@@ -832,6 +870,7 @@ const TRAININGS = {
   write:     {e:'✍️', title:'Schreiben',        desc:'Buchstaben mit dem Finger nachzeichnen.', need:'letters', grp:'play'},
   build:     {e:'🧱', title:'Satzbau',          desc:'Einen Satz aus Wortkärtchen zusammensetzen.', need:'sentences', grp:'play'},
   gap:       {e:'🕳️', title:'Lückentext',       desc:'Die richtige Wortform in einen Satz einsetzen.', need:'gaps', grp:'mc'},
+  gram:      {e:'🌙', title:'Grammatik-Mix',    desc:'Aufgaben aus deinen Grammatik-Stationen, bunt gemischt.', need:'gram', grp:'mc'},
   typeSent:  {e:'💬', title:'Satz-Diktat',      desc:'Einen ganzen Satz hören und tippen.', need:'sentences', grp:'type'},
   card:      {e:'🃏', title:'Karteikarten',     desc:'Wort ansehen, laut sagen, umdrehen.', need:'words', grp:'play'},
   pairsW:    {e:'🧩', title:'Paare: Wörter',    desc:'Wort und Bedeutung verbinden.', need:'pairwords', grp:'play', n:12},
@@ -855,6 +894,7 @@ function trainingPool(mode){
   if(T.need === 'words') return unlockedWords();
   if(T.need === 'sentences') return unlockedWords().filter(canBuild);
   if(T.need === 'gaps') return unlockedWords().filter(canGap);
+  if(T.need === 'gram') return GRAMMAR.filter(G => S.gram[G.id]).flatMap(G => G.q);
   if(T.need === 'typewords') return unlockedWords().filter(w => !isPhrase(w));
   if(T.need === 'pairwords') return unlockedWords().filter(w => !isPhrase(w) && plainKey(w.syl).length <= 12);
   return T.grp === 'type' || mode === 'write' ? myLetters() : nonSign(myLetters());
@@ -873,7 +913,8 @@ function makeQ(kind, t, pool){
   if(kind === 'hear' || kind === 'sound') return qLetter(kind, t, nonSign(pool));
   if(kind === 'meaning' || kind === 'dictation') return qWord(kind, t, pool);
   if(kind === 'build') return buildQ(t, pool);
-  if(kind === 'gap') return {kind, t, opts:shuffle(t.luecke), answered:null};
+  if(kind === 'gap' || kind === 'gram') return {kind:'gap', t, opts:shuffle(t.luecke), answered:null};
+  if(kind === 'dlg') return {kind, t, opts:shuffle([t, ...t.wrong.map(([syl, de]) => ({syl, de}))]), answered:null, hint:false};
   const r = Math.random();
   if(kind === 'card') return {kind, t, answered:null, open:false, form: r < .35 ? 'de' : 'ru'};
   return {kind, t, answered:null, typed:'', open:false,
@@ -882,7 +923,11 @@ function makeQ(kind, t, pool){
 }
 const rightOpt = q => q.kind === 'gap' ? q.t.luecke[0] : q.t;   // die richtige unter den Antworten
 const isRight = q => q.opts ? q.opts[q.answered] === rightOpt(q) : q.answered === true;
-function qSpeakText(q){ return q.t.syl || q.t.name; }
+// Im Dialog wird vor der Antwort das Gegenüber vorgelesen, danach dein richtiger Satz
+function qSpeakText(q){
+  const before = q.kind === 'dlg' && q.answered === null && q.t.dlg.lines[q.t.i - 1];
+  return before ? before[1] : q.t.syl || q.t.name;
+}
 const wordTarget = w => noStress(joinSyl(w.syl)).toLowerCase().replace(/[^а-яё]/g, '');
 const sentTarget = w => sentenceWords(w.syl).join(' ').toLowerCase();
 const typeTarget = q => q.kind === 'typeSent' ? sentTarget(q.t) : wordTarget(q.t);
@@ -909,6 +954,7 @@ function qHTML(q){
   if(q.kind === 'card') return cardQHTML(q);
   if(q.kind === 'build') return buildQHTML(q);
   if(q.kind === 'gap') return gapHTML(q);
+  if(q.kind === 'dlg') return dlgHTML(q);
   if(TYPE_KINDS.has(q.kind)) return typeQHTML(q);
   const a = q.answered, done = a !== null, isL = !!q.t.up;
   let stage = '';
@@ -947,7 +993,29 @@ function gapHTML(q){
     <div class="q-stage"><div class="b-de"><span aria-hidden="true">${t.emoji}</span> ${esc(t.de)}</div><div class="gap-line" lang="ru">${parts}</div></div>
     <div class="opts">${opts}</div>
     ${done ? `<div class="fb ${ok ? 'ok' : 'no'}" data-hlroot><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Knapp daneben'}</div>
-      <div class="b-sol">${arcs(t.syl)}</div>[${t.laut}]${t.note ? `<br><small>💡 ${t.note}</small>` : ''}
+      ${t.laut ? `<div class="b-sol">${arcs(t.syl)}</div>[${t.laut}]` : `<div class="b-sol plain" lang="ru">${ruText(t.syl)}</div>`}${t.note ? `<div><small>💡 ${t.note}</small></div>` : ''}
+      <div class="row">${speakBtns(false)}</div></div>` : ''}`;
+}
+/* Dialog: Oben steht das Gespräch als Sprechblasen, darunter deine Aufgabe und drei mögliche Sätze.
+   Eine Zeile aus DIALOGS ist [Sprecher, Russisch, Deutsch, …]. Antippen liest die Sprechblase vor. */
+function bubble(D, line, showDe, now){
+  const [who, ru, de] = line;
+  return `<div class="msg ${who}">${who === 'a' ? `<span class="ava" aria-hidden="true">${D.who}</span>` : ''}
+    <button class="bub${now ? ' now' : ''}" data-act="say" data-text="${esc(ru)}"><span class="ru" lang="ru">${ruText(ru)}</span>${showDe ? `<small>${esc(de)}</small>` : ''}</button></div>`;
+}
+function dlgHTML(q){
+  const t = q.t, D = t.dlg, done = q.answered !== null, ok = done && isRight(q), before = D.lines[t.i - 1];
+  const chat = D.lines.slice(Math.max(0, t.i - 3), Math.max(0, t.i - 1)).map(l => bubble(D, l, true)).join('')   // die letzten zwei Zeilen als Erinnerung
+    + (before ? bubble(D, before, q.hint || done, true) : '');
+  const opts = q.opts.map((o, k) => `<button class="opt say${!done ? '' : o === t ? ' right' : k === q.answered ? ' wrong' : ' dim'}" data-act="qAns" data-k="${k}" ${done ? 'disabled' : ''}>
+    <span lang="ru">${ruText(o.syl)}</span>${done ? `<small>${esc(o.de)}</small>` : ''}</button>`).join('');
+  return `${chat ? `<div class="chat">${chat}</div>` : ''}
+    ${before && !done ? `<div class="row dlg-tools"><button class="pill" data-act="qSay" aria-label="Nochmal anhören">🔊</button><button class="pill" data-act="qSay" data-slow="1">🐢 Langsam</button>
+      ${q.hint ? '' : '<button class="pill" data-act="dHint">Übersetzen</button>'}</div>` : ''}
+    <div class="dlg-task"><div class="lbl">Deine Aufgabe</div>${esc(t.task)}</div>
+    <div class="opts">${opts}</div>
+    ${done ? `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Das passt hier nicht'}</div>
+      ${ok ? 'Sprich den Satz einmal laut nach.' : 'Der grüne Satz erfüllt die Aufgabe. Sprich ihn einmal laut nach.'}
       <div class="row">${speakBtns(false)}</div></div>` : ''}`;
 }
 function letterFact(t){ return `<b class="t-${t.type}">${t.up}${t.low}</b> heißt „${t.name}“ und klingt wie <b>[${t.sound}]</b> – ${t.hint}.`; }
@@ -1023,7 +1091,7 @@ function renderTraining(){
   const weak = weakLetters();
   const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
     <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
-      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' || T.need === 'gaps' ? (knowsAbc() ? 'Übe erst ein paar Sätze aus einem Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
+      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'gram' ? 'Schaffe erst eine Station der Grammatik-Reise.' : T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' || T.need === 'gaps' ? (knowsAbc() ? 'Übe erst ein paar Sätze aus einem Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
       ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${T.n || TRAIN_N}</span>` : ''}
     </button>`; };
   const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
@@ -1111,11 +1179,11 @@ function startLesson(i){
 }
 // Eine Übungsrunde (Training, ABC-Quiz, Wiederholung, Fehler üben).
 // o.items = Liste aus {t: Buchstabe oder Wort, kind: Aufgabenart, pool: woraus die falschen Antworten kommen}
+// o.before = Schritte vor der ersten Aufgabe (die Erklärkarten der Grammatik)
 function startRound(o){
-  const steps = o.items.map((it,n) => { const q = makeQ(it.kind, it.t, it.pool); q.pool = it.pool; return {type:'q', n, q}; });
-  steps.push({type:'done'});
-  P = {kind:'training', mode:o.mode, title:o.title, steps, at:0, score:0, total:steps.length - 1, missed:[],
-       bestKey:o.bestKey || null, again:o.again, timer:0};
+  const steps = [...(o.before || []), ...o.items.map((it,n) => { const q = makeQ(it.kind, it.t, it.pool); q.pool = it.pool; return {type:'q', n, q}; }), {type:'done'}];
+  P = {kind:'training', mode:o.mode, title:o.title, steps, at:0, score:0, total:o.items.length, missed:[],
+       gram:o.gram || null, dlg:o.dlg || null, bestKey:o.bestKey || null, again:o.again, timer:0};
   openPlayer(); autoSpeak();
 }
 const asItems = (ts, kinds, pool) => ts.map(t => ({t, kind:pickKind(t, kinds), pool}));
@@ -1128,6 +1196,16 @@ function startTraining(mode){
     return startWrite(shuffle(ls), 'write');
   }
   startRound({mode, title:TRAININGS[mode].title, items:asItems(weightedOrder(pool, TRAIN_N), [mode], pool), bestKey:mode, again:() => startTraining(mode)});
+}
+// Grammatik-Station: erst die Erklärkarten, dann acht zufällige Aufgaben
+function startGram(i){
+  const G = GRAMMAR[i]; if(!G || !gramOpen(i)) return;
+  startRound({mode:'station', title:'Station ' + (i+1), gram:G, before:G.rules.map((R,n) => ({type:'rule', R, n})),
+    items:asItems(shuffle(G.q).slice(0, GRAM_N), ['gram'], G.q), again:() => startGram(i)});
+}
+function startDialog(id){
+  const D = DIALOGS.find(D => D.id === id); if(!D || !knowsAbc()) return;
+  startRound({mode:'dialog', title:D.title, dlg:D, items:asItems(D.q, ['dlg'], D.q), bestKey:'dlg:' + id, again:() => startDialog(id)});
 }
 function startQuiz(){
   const Q = S.quiz, M = QUIZ_MODES[Q.mode] || QUIZ_MODES.typeHear;
@@ -1455,7 +1533,7 @@ function renderPlayer(){
   const st = P.steps[P.at];
   $('#pFill').style.width = (P.at / (P.steps.length - 1) * 100) + '%';
   $('#pLab').textContent = P.kind === 'training'
-    ? (st.type === 'done' ? 'Ergebnis' : st.type === 'match' ? `${P.title} · Runde ${st.n+1}/${P.steps.length - 1}` : `${P.title} · ${st.n+1}/${P.total}`)
+    ? (st.type === 'done' ? 'Ergebnis' : st.type === 'rule' ? `${P.title} · Erklärung ${st.n+1}/${P.gram.rules.length}` : st.type === 'match' ? `${P.title} · Runde ${st.n+1}/${P.steps.length - 1}` : `${P.title} · ${st.n+1}/${P.total}`)
     : STEP_LABEL[st.type] + (st.type === 'q' ? ` · ${st.n+1}/${P.total}` : '');
   $('#pBody').innerHTML = `<div class="p-in">${playerBody(st)}</div>`;
   $('#pBody').scrollTop = 0;
@@ -1513,17 +1591,28 @@ function playerBody(st){
         : `<p class="muted" style="margin:14px 0 0;font-weight:700">Lies Buchstabe für Buchstabe, Silbe für Silbe. Dann tippe auf „Auflösen“.</p>
            <button class="pill" style="margin-top:12px" data-act="pHint">💡 Laute zeigen</button>`}
       </div>`; }
+    case 'rule': return ruleHTML(st);
     case 'q': return qHTML(st.q);
     case 'match': return matchHTML(st);
     case 'write': return writeHTML(st);
     case 'done': return doneHTML();
   }
 }
+// Erklärkarte: Die Zeilen der Tabelle kann man antippen und hören. Bei „дом → в доме“ lesen wir nur das Ergebnis vor.
+function ruleHTML(st){
+  const G = P.gram, R = st.R;
+  return `<div class="p-kicker">${noStress(joinSyl(G.city))} · ${G.title}</div>
+    <h2 class="p-title">${R.h}</h2><p class="p-sub">${R.t}</p>
+    <div class="card rules">${R.rows.map(([label, ru, de]) => `<button class="rule" data-act="say" data-text="${esc(ru.split('→').pop().trim())}">
+      <span class="lab">${label}</span><span><span class="ru" lang="ru">${ruText(ru)}</span><small>${de}</small></span></button>`).join('')}</div>
+    <p class="small muted center" style="margin-top:10px">Tipp eine Zeile an, um sie zu hören.</p>`;
+}
 function renderFoot(){
   const st = P.steps[P.at];
   let h = '';
   switch(st.type){
     case 'intro': h = `<button class="btn red" data-act="pNext">Los geht’s! 🚂</button>`; break;
+    case 'rule': h = `<button class="btn primary" data-act="pNext">${P.steps[P.at+1].type === 'q' ? 'Zu den Aufgaben ➜' : 'Weiter ➜'}</button>`; break;
     case 'letter': h = `<button class="btn primary" data-act="pNext">Weiter ➜</button>`; break;
     case 'syl': { const left = P.L.syllables.length - st.seen.size;
       h = left > 0 ? `<button class="btn" disabled>Noch ${left} ${left === 1 ? 'Silbe' : 'Silben'} antippen</button>` : `<button class="btn green" data-act="pNext">Super gelesen! Weiter ➜</button>`; break; }
@@ -1548,6 +1637,7 @@ function renderFoot(){
       h = P.kind === 'lesson'
         ? (P.result.stars ? `<button class="btn" data-act="pRetry">🔁 Nochmal</button><button class="btn red" data-act="pClose">Weiterfahren 🚂</button>`
                           : `<button class="btn" data-act="pClose">Zur Route</button><button class="btn red" data-act="pRetry">🔁 Nochmal</button>`)
+        : P.gram && !P.result.stars ? `<button class="btn" data-act="pClose">Zur Route</button><button class="btn red" data-act="pRetry">🔁 Nochmal</button>`
         : P.missed.length ? `<button class="btn" data-act="pClose">Fertig</button><button class="btn primary" data-act="pMissed">🎯 Fehler üben</button>`
         : `<button class="btn" data-act="pClose">Fertig</button><button class="btn primary" data-act="pRetry">🔁 Nochmal</button>`;
   }
@@ -1558,6 +1648,7 @@ function autoSpeak(){
   const st = P.steps[P.at];
   if(st.type === 'letter') Speech.speak(st.l.name, false, document.querySelector('#pBody .round'));
   if(st.type === 'write' && st.c === 'up') Speech.speak(st.l.name, false, null, true);
+  if(st.type === 'q' && st.q.kind === 'dlg'){ if(st.q.t.i > 0) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bub.now'), true); return; }
   if(st.type === 'q' && !['sound','typeSound','name','card','build','gap'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
 }
 function pNext(){
@@ -1567,10 +1658,12 @@ function pNext(){
   if(P.steps[P.at].type === 'done') finish();
   renderPlayer(); autoSpeak();
 }
+// Anteil richtiger Antworten → Sterne. Unter zwei Dritteln ist die Station nicht geschafft.
+const passStars = r => r === 1 ? 3 : r >= 0.83 ? 2 : r >= 0.66 ? 1 : 0;
 function finish(){
   protectStorage();
   if(P.kind === 'lesson'){
-    const r = P.score / P.total, stars = r === 1 ? 3 : r >= 0.83 ? 2 : r >= 0.66 ? 1 : 0;
+    const stars = passStars(P.score / P.total);
     const newLetters = [];
     if(stars){
       const first = !passed(P.i);
@@ -1586,14 +1679,19 @@ function finish(){
     const rec = !!P.bestKey && P.score > (S.best[P.bestKey] || 0);
     if(rec){ S.best[P.bestKey] = P.score; save(); }
     P.result = {rec};
+    if(P.gram){
+      const id = P.gram.id, stars = P.result.stars = passStars(P.score / P.total), first = !S.gram[id];
+      if(stars){ S.gram[id] = Math.max(S.gram[id] || 0, stars); addStars(first ? 5 : 1); save(); }
+    }
     if(P.total && P.score / P.total >= 0.7) setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
   }
   checkBadges();
 }
 function doneHTML(){
   if(P.kind === 'training'){
-    const s = P.score, n = P.total, r = n ? s / n : 0, medal = r === 1 ? 3 : r >= .7 ? 2 : r >= .4 ? 1 : 0;
+    const s = P.score, n = P.total, r = n ? s / n : 0, G = P.gram, medal = G ? P.result.stars : r === 1 ? 3 : r >= .7 ? 2 : r >= .4 ? 1 : 0;
     return `<div class="arrive">
+      ${G && medal ? `<div class="p-kicker" style="color:var(--green-ink)">Station geschafft!</div><div class="arrive-sign"><div class="c">${joinSyl(G.city)}</div><small>${G.cityDe} · ca. ${G.km} km</small></div>` : ''}
       <div class="big-stars">${[1,2,3].map((k,j) => `<span class="${k <= medal ? '' : 'off'}" style="animation-delay:${.2 + j*.18}s">⭐</span>`).join('')}</div>
       <h2 class="p-title" style="margin-top:8px">${r === 1 ? 'Perfekt! Молоде́ц!' : r >= .7 ? 'Sehr stark!' : r >= .4 ? 'Gut – weiter so!' : 'Übung macht den Meister!'}</h2>
       <p class="p-sub">${s} von ${n} ${P.mode === 'write' ? 'geschafft' : 'richtig'}${P.result.rec ? ' · 🏆 Neuer Rekord!' : ''}</p>
@@ -1603,6 +1701,9 @@ function doneHTML(){
           ? `<button class="lchip t-${m.t.type}" data-act="letter" data-i="${LETTER_IDX[m.t.up]}" aria-label="Buchstabe ${m.t.up} ansehen">${m.t.up}${m.t.low}</button>`
           : `<span class="lchip txt" lang="ru"><span>${colorize(noStress(joinSyl(m.t.syl)))}</span></span>`).join('')}</div>
         ${P.missed.some(m => m.t.up) ? '<div class="small muted" style="margin-top:8px">Antippen zeigt die Buchstaben-Karte mit Eselsbrücke.</div>' : ''}</div>` : ''}
+      ${G && !medal ? `<p class="p-sub">Zum Weiterfahren brauchst du ${Math.ceil(n*2/3)} richtige. Schau dir die Erklärung noch einmal an.</p>` : ''}
+      ${G && medal ? `<div class="fact"><span class="ic">🚂</span><div><div class="lbl">Wusstest du?</div>${G.fact}</div></div>` : ''}
+      ${P.dlg ? `<div class="lbl" style="margin:18px 0 8px">Das ganze Gespräch zum Nachhören</div><div class="chat">${P.dlg.lines.map(l => bubble(P.dlg, l, true)).join('')}</div>` : ''}
     </div>`;
   }
   const L = P.L, R = P.result;
@@ -1632,7 +1733,7 @@ function settle(q, ok){
     if(P.missed && !P.missed.some(m => m.t === q.t)) P.missed.push({kind:q.kind, t:q.t, pool:q.pool});
   }
   S.stats[ok ? 'r' : 'w']++;            // Trefferquote fürs Profil
-  srsRecord(keyOf(q.t), ok);            // Lernkartei: Buchstabe oder Wort ein Fach vor bzw. zurück
+  if(q.t.up || q.t.laut) srsRecord(keyOf(q.t), ok);   // Lernkartei: Buchstabe oder Wort ein Fach vor bzw. zurück (Grammatik und Dialoge sind nicht in der Kartei)
   save();
 }
 function refreshQ(){
@@ -1782,6 +1883,10 @@ document.addEventListener('click', e => {
     case 'letter': openLetter(i); break;
     case 'learnLetter': toggleLetter(i); break;
     case 'startLesson': startLesson(i); break;
+    case 'route': S.route = d.v; save(); setTab('reise', b.closest('.seg') !== null); break;
+    case 'startGram': startGram(i); break;
+    case 'startDialog': startDialog(d.id); break;
+    case 'dHint': curQ().hint = true; refreshQ(); break;
     case 'startTraining': startTraining(d.mode); break;
     case 'goTab': setTab(d.tabGo); break;
     case 'pNext': pNext(); break;

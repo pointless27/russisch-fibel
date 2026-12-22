@@ -11,8 +11,8 @@
 
    WICHTIG: Wenn du neue Dateien hinzufügst, trage sie unten in FILES ein
    und zähle die Versionsnummer in CACHE hoch. */
-const CACHE = 'fibel-v6';
-const FILES = ['./', 'index.html', 'css/app.css', 'js/data-ru.js', 'js/app.js', 'manifest.json',
+const CACHE = 'fibel-v7';
+const FILES = ['./', 'index.html', 'css/app.css', 'js/data-ru.js', 'js/grammatik-ru.js', 'js/app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 

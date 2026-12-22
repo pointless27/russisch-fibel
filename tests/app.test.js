@@ -61,7 +61,7 @@ for(const device of ['Pixel 7', 'iPhone SE']) test(`Alle Bereiche und Übungen �
     await page.waitForFunction(x => S.tab === x, tab);
     assert.ok(await fits(), `${tab} ist breiter als der Bildschirm`);
   }
-  await page.evaluate(() => { beginTheme(THEMES[0]); beginTheme(THEMES[1]); });
+  await page.evaluate(() => { beginTheme(THEMES[0]); beginTheme(THEMES[1]); S.gram.geschlecht = 1; });
   for(const mode of await page.evaluate(() => Object.keys(TRAININGS))){
     await page.evaluate(m => startTraining(m), mode);
     assert.ok(await isOpen(page), `${mode} startet nicht`);
@@ -86,6 +86,62 @@ test('Jeder Eintrag passt in jeder Übung auf ein schmales Handy', async t => {
     return out;
   });
   assert.deepEqual(tooWide, []);
+});
+
+test('Grammatik und Dialoge passen auf ein schmales Handy', async t => {
+  const page = await start(t, {...FERTIG, gram:Object.fromEntries(['geschlecht','mein','verben1','verben2','praepositiv','akkusativ','genitiv'].map(k => [k, 2]))}, {device:'iPhone SE'});
+  const tooWide = await page.evaluate(() => {
+    const out = [], body = document.querySelector('#pBody'), check = name => { if(body.scrollWidth > innerWidth) out.push(name); };
+    for(const r of ['gram', 'dlg']){ S.route = r; setTab('reise', true); if(document.documentElement.scrollWidth > innerWidth) out.push(r); }
+    GRAMMAR.forEach((G, i) => { startGram(i); G.rules.forEach(R => { check(R.h); pNext(); }); closePlayer(); });
+    for(const t of [...GRAMMAR.flatMap(G => G.q), ...DIALOGS.flatMap(D => D.q)]){
+      startRound({mode:'x', title:'x', items:[{t, kind:t.dlg ? 'dlg' : 'gram', pool:[t]}]}); check(t.syl);
+      if(t.dlg && t.i){ curQ().hint = true; refreshQ(); check(t.syl + ' (Übersetzung)'); }
+      answer(curQ().opts.findIndex(o => o !== rightOpt(curQ()))); check(t.syl + ' (Lösung)'); pNext(); check(t.syl + ' (Ergebnis)'); closePlayer();
+    }
+    DIALOGS.forEach(D => { startDialog(D.id); while(P.steps[P.at].type !== 'done') pNext(); check(D.id); closePlayer(); });
+    return out;
+  });
+  assert.deepEqual(tooWide, []);
+});
+
+test('Grammatik-Reise: erst nach dem Alphabet, geschaffte Station öffnet die nächste', async t => {
+  const page = await start(t);
+  await page.click('.route-seg [data-v="gram"]');
+  assert.equal(await page.locator('.st-card').count(), 0, 'Anfänger sehen nur den Hinweis');
+  await page.evaluate(() => { for(let i = 0; i < 8; i++) S.lessons[i] = 3; setTab('reise'); });
+  // Spielt die offene Station bis zum Ergebnis, die ersten „wrong“ Aufgaben falsch
+  const play = wrong => page.evaluate(wrong => {
+    while(P.steps[P.at].type !== 'done'){ const q = curQ(); if(q){ const ok = wrong-- <= 0; answer(q.opts.findIndex(o => (o === rightOpt(q)) === ok)); } pNext(); }
+  }, wrong);
+  await page.click('.st-card[data-i="0"]');
+  assert.equal(await page.locator('#pBody .rule').count(), 3);
+  await play(3);
+  assert.equal(await page.evaluate(() => S.gram.geschlecht), undefined, '5 von 8 reichen nicht');
+  await page.click('#pFoot [data-act="pRetry"]');
+  await play(2);
+  assert.equal(await page.evaluate(() => S.gram.geschlecht), 1);
+  assert.equal(await page.evaluate(() => Object.keys(S.srs).length), 0, 'Grammatik-Sätze gehören nicht in die Lernkartei');
+  await page.click('#pFoot [data-act="pClose"]');
+  assert.deepEqual([await page.isEnabled('.st-card[data-i="1"]'), await page.isEnabled('.st-card[data-i="2"]')], [true, false]);
+  await page.reload();
+  assert.equal(await page.evaluate(() => S.gram.geschlecht), 1);
+});
+
+test('Dialog: Übersetzung aufdecken, antworten, Gespräch nachlesen', async t => {
+  const page = await start(t, FERTIG);
+  await page.click('.route-seg [data-v="dlg"]');
+  await page.click('.dlg-card[data-id="cafe"]');
+  assert.equal(await page.locator('.bub.now small').count(), 0);
+  await page.click('[data-act="dHint"]');
+  assert.equal(await page.locator('.bub.now small').count(), 1);
+  assert.match(await page.evaluate(() => qSpeakText(curQ())), /^Здра/, 'vorgelesen wird das Gegenüber, nicht die Lösung');
+  for(let n = 0; n < 4; n++){
+    await page.click(`#pBody .opt[data-k="${await page.evaluate(() => curQ().opts.indexOf(rightOpt(curQ())))}"]`);
+    await page.click('#pFoot [data-act="pNext"]');
+  }
+  assert.equal(await page.locator('.arrive .msg').count(), await page.evaluate(() => DIALOGS[0].lines.length));
+  assert.equal(await page.evaluate(() => S.best['dlg:cafe']), 4);
 });
 
 test('Lückentext: richtige und falsche Antwort', async t => {
