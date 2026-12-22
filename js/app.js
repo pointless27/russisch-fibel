@@ -432,48 +432,44 @@ const ROUTES = {abc:['Alphabet','Москва → Владивосток'], gram
 function routeSeg(){
   return `<div class="seg route-seg">${Object.keys(ROUTES).map(k => `<button class="${S.route === k ? 'sel' : ''}" aria-pressed="${S.route === k}" data-act="route" data-v="${k}">${ROUTES[k][0]}</button>`).join('')}</div>`;
 }
+// Eine Erklärung, die erst beim Antippen aufklappt. So bleibt die Seite ruhig, und wer Hilfe braucht, findet sie trotzdem.
+const hint = (title, html) => `<details class="key hint"><summary>${title}</summary><div class="hint-in">${html}</div></details>`;
 // Eine Haltestelle auf der Strecke. Alphabet und Grammatik benutzen dieselbe Karte.
+// Nur die aktuelle Station zeigt alle Einzelheiten. Geschaffte und gesperrte sind eine schmale Zeile.
 function stationHTML({L, i, act, stars, open, isCur, extra}){
   const cls = stars ? 'done' : isCur ? 'current' : open ? '' : 'locked';
   const node = stars ? '★' : isCur ? '🚂' : open ? '🚉' : '🔒';
-  const foot = stars ? `<span class="st-stars">${stars3(stars)}</span><span class="st-go" style="color:var(--muted)">Wiederholen ›</span>`
-    : isCur ? `<span class="st-go">Jetzt lernen ›</span>`
-    : `<span class="muted">🔒 Erst Station ${i} schaffen</span>`;
   return `
     <div class="station ${cls}">
       <div class="node">${node}</div>
-      <button class="st-card" data-act="${act}" data-i="${i}" ${open ? '' : 'disabled'}>
-        <div class="st-kicker">Station ${i+1} · ca. ${L.km} km</div>
-        <div class="st-city">${joinSyl(L.city)}<small>${L.cityDe}</small></div>
-        <div class="st-title">${L.title}</div>
-        ${extra}
-        <div class="st-foot">${foot}</div>
+      <button class="st-card" data-act="${act}" data-i="${i}" ${open ? '' : 'disabled'} aria-label="Station ${i+1}: ${noStress(joinSyl(L.city))}, ${L.title}${stars ? `, ${stars} von 3 Sternen, wiederholen` : open ? '' : ', noch gesperrt'}">
+        <div class="st-kicker">Station ${i+1}${isCur ? ` · ca. ${L.km} km` : ''}</div>
+        <div class="st-head"><div class="st-city">${joinSyl(L.city)}<small>${L.cityDe}</small></div>${stars ? `<span class="st-stars">${stars3(stars)}</span>` : ''}</div>
+        ${isCur ? `<div class="st-title">${L.title}</div>${extra}<div class="st-foot"><span class="st-go">Jetzt lernen ›</span></div>` : ''}
       </button>
     </div>`;
 }
 // Grammatik und Dialoge bestehen aus ganzen Sätzen, deshalb öffnen sie erst, wenn alle Buchstaben bekannt sind
 const lockedRouteHTML = () => `<section class="card center"><div style="font-size:44px">🔒</div><b>Erst das Alphabet</b>
-  <p class="muted" style="margin:6px 0 12px">Hier liest du ganze Sätze. Das geht los, sobald du Station 7 geschafft hast und alle Buchstaben kennst.</p>
+  <p class="muted" style="margin:6px 0 12px">Das öffnet sich nach Station 7.</p>
   <button class="btn primary block" data-act="route" data-v="abc">Zur Alphabet-Strecke</button></section>`;
 const gramOpen = i => knowsAbc() && (i === 0 || !!S.gram[GRAMMAR[i-1].id]);
 function gramRouteHTML(){
   const n = GRAMMAR.filter(G => S.gram[G.id]).length, cur = GRAMMAR.findIndex(G => !S.gram[G.id]);
-  return `<section class="card"><b>Mit dem Nachtzug nach Petersburg 🌙</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Sieben Stationen Grammatik. An jeder gibt es eine kurze Erklärung und dann ${GRAM_N} Aufgaben. ${n} von ${GRAMMAR.length} geschafft.</p></section>
-    <h2 class="sec-h">Deine Route · Москва → Петербург</h2>
+  return `<h2 class="sec-h first">Nachtzug nach Petersburg 🌙 <small>${n} von ${GRAMMAR.length}</small></h2>
     <div class="route">${GRAMMAR.map((L,i) => stationHTML({L, i, act:'startGram', stars:S.gram[L.id], open:gramOpen(i), isCur:i === cur,
-      extra:`<div class="small muted">${L.sub}</div>`})).join('')}</div>`;
+      extra:`<div class="small muted">${L.sub}</div>`})).join('')}</div>
+    ${hint('So läuft eine Station ab', `Erst eine kurze Erklärung, dann ${GRAM_N} Aufgaben. Wer besteht, schaltet die nächste Station frei.`)}`;
 }
 function dlgRouteHTML(){
-  return `<section class="card"><b>Kleine Gespräche 💬</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Dein Gegenüber sagt etwas, du wählst die passende Antwort. Die Übersetzung kannst du jederzeit aufdecken.</p></section>
+  return `<h2 class="sec-h first">Kleine Gespräche 💬</h2>
     <div class="dlg-list">${DIALOGS.map(D => { const best = S.best['dlg:' + D.id];
       return `<button class="dlg-card" data-act="startDialog" data-id="${D.id}"><span class="e">${D.emoji}</span>
-        <span><b>${D.title}</b><small>${D.sub}</small></span><span class="rec">${best ? `${best}/${D.q.length} ⭐` : 'Neu ›'}</span></button>`; }).join('')}</div>`;
+        <span><b>${D.title}</b><small>${D.sub}</small></span><span class="rec">${best ? `${best}/${D.q.length} ⭐` : 'Neu ›'}</span></button>`; }).join('')}</div>
+    ${hint('So geht ein Gespräch', 'Dein Gegenüber sagt etwas, du wählst die passende Antwort. Die Übersetzung kannst du jederzeit aufdecken.')}`;
 }
 function renderReise(){
   if(!ROUTES[S.route]) S.route = 'abc';
-  $('#pageSub').textContent = ROUTES[S.route][1];
   if(S.route !== 'abc'){
     view.innerHTML = routeSeg() + (!knowsAbc() ? lockedRouteHTML() : S.route === 'gram' ? gramRouteHTML() : dlgRouteHTML());
     return;
@@ -485,13 +481,8 @@ function renderReise(){
   view.innerHTML = `${routeSeg()}
     <section class="hero">
       <div class="hero-top">
-        <div><div class="hero-hi">Приве́т! 👋</div><div class="hero-t">Mit dem Zug durchs kyrillische Alphabet – von Moskau bis Wladiwostok.</div></div>
+        <div><div class="hero-hi">Приве́т! 👋</div><div class="hero-t">${L ? `Station ${cur + 1} von ${LESSONS.length}` : 'Alle Stationen geschafft'} · ${S.learned.length}/33 Buchstaben</div></div>
         <div class="ring" style="--p:${pct}" title="Tagesziel"><div><b>${todayStars()}/${S.goal}</b><small>⭐ heute</small></div></div>
-      </div>
-      <div class="hero-stats">
-        <div><b>${S.learned.length}/33</b><span>Buchstaben</span></div>
-        <div><b>${nPassed}/${LESSONS.length}</b><span>Stationen</span></div>
-        <div><b>${streakNow()} 🔥</b><span>Tage am Stück</span></div>
       </div>
       <div class="line" role="img" aria-label="${nPassed} von ${LESSONS.length} Stationen geschafft">
         <div class="line-fill" style="width:${trackPct}%"></div>
@@ -506,7 +497,7 @@ function renderReise(){
     </section>
     ${reviewCardHTML()}
     ${backupCardHTML()}
-    <h2 class="sec-h">Deine Route · Москва → Владивосток</h2>
+    <h2 class="sec-h">Deine Route</h2>
     <div class="route">
       ${LESSONS.map((L,i) => stationHTML({L, i, act:'startLesson', stars:S.lessons[i], open:unlocked(i), isCur:i === cur,
         extra: L.letters.length
@@ -524,12 +515,12 @@ function reviewCardHTML(){
   const n = Math.min(dl, 12) + Math.min(dw, 8);
   return parts.length
     ? `<button class="today" data-act="review"><span class="ic">🔁</span><div><b>${parts.join(' und ')} wiederholen</b><span class="s">Heute fällig, dauert ca. ${Math.max(1, Math.round(n / 4))} Min.</span></div><span class="go">Los ›</span></button>`
-    : `<button class="today ok" data-act="openQuiz"><span class="ic">✅</span><div><b>Wiederholung für heute erledigt</b><span class="s">Morgen sind die nächsten dran. Lust auf ein ABC-Quiz?</span></div><span class="go">🎲 ›</span></button>`;
+    : `<button class="today ok" data-act="openQuiz"><span class="ic">✅</span><div><b>Wiederholung für heute erledigt</b><span class="s">Lust auf ein ABC-Quiz?</span></div><span class="go">🎲 ›</span></button>`;
 }
 function quizCardHTML(){
   return `<section class="card quiz-card">
     <span class="qc-ic">🎲</span>
-    <div style="min-width:0"><b>ABC-Quiz</b><span class="d">Zufällige Buchstaben hören, tippen und benennen.</span></div>
+    <div style="min-width:0"><b>ABC-Quiz</b><span class="d">Zufällige Buchstaben</span></div>
     <button class="btn primary" data-act="openQuiz">Los ›</button>
   </section>`;
 }
@@ -538,32 +529,13 @@ function quizCardHTML(){
 function renderAbc(){
   const n = S.learned.length;
   const due = S.learned.filter(isDue).length;
+  // Die Buchstaben sind das Wichtigste und stehen deshalb oben. Namens-Spiel, Quiz und Lesehilfe folgen darunter.
   view.innerHTML = `
-    ${quizCardHTML()}
-    <section class="card name-card" data-hlroot style="margin-top:14px">
-      <div class="kicker">✍️ Dein Name auf Kyrillisch</div>
-      <input class="name-in" id="nameIn" placeholder="Deinen Vornamen eintippen" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40">
-      <div class="name-out"><div class="ru" id="nameOut"></div>
-        <button class="ibtn" data-act="sayName" aria-label="Namen anhören">🔊</button>
-        <button class="ibtn" data-act="sayName" data-slow="1" aria-label="Namen langsam anhören">🐢</button></div>
-      <div class="small muted" style="margin-top:6px">Ungefähre Umschrift nach deutscher Aussprache.</div>
-    </section>
-    <section class="card" style="margin-top:14px">
+    <section class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><b>Deine Sammlung</b><span class="muted" style="font-weight:800">${n} / 33</span></div>
       <div class="bar"><i style="width:${n/33*100}%"></i></div>
-      <div class="legend" style="margin-top:10px"><span><i class="dot vowel"></i>Vokal</span><span><i class="dot consonant"></i>Konsonant</span><span><i class="dot sign"></i>Zeichen</span>
-        <span><span class="str" style="margin:0 5px 0 0">${dots(2)}</span>Sicherheit</span></div>
-      ${due ? `<button class="link" style="margin-top:10px;font-size:15px" data-act="review">🔁 ${due} ${due === 1 ? 'Buchstabe ist' : 'Buchstaben sind'} heute zum Wiederholen dran</button>` : ''}
-      <details class="key"><summary>So liest du die Lautschrift</summary>
-        <ul>
-          <li><b>GROSS</b> = betonte Silbe (ma-la-KO)</li>
-          <li><b>ss</b> = scharfes s wie in „Fuß“, <b>s</b> = summendes s wie in „Sonne“</li>
-          <li><b>sh</b> = summendes sch wie in „Garage“</li>
-          <li><b>ch</b> = wie in „Bach“, <b>z</b> = wie in „Zahn“</li>
-          <li><b>y</b> = dumpfes i (ы), <b>j</b> = wie in „ja“</li>
-          <li>Der Strich über einem Vokal (а́) zeigt die Betonung – im echten Russisch steht er nicht da.</li>
-        </ul>
-      </details>
+      <div class="legend" style="margin-top:10px"><span><i class="dot vowel"></i>Vokal</span><span><i class="dot consonant"></i>Konsonant</span><span><i class="dot sign"></i>Zeichen</span></div>
+      ${due ? `<button class="link" style="margin-top:10px;font-size:15px" data-act="review">🔁 ${due} heute wiederholen</button>` : ''}
     </section>
     <div class="letter-grid">
       ${LETTERS.map((l,i) => { const done = S.learned.includes(l.up); return `
@@ -571,7 +543,25 @@ function renderAbc(){
           <span class="g t-${l.type}">${l.up}${l.low}</span><span class="s">[${l.sound}]</span>
           ${done ? `<span class="str" aria-label="Sicherheit ${levelOf(l.up)} von 3">${dots(levelOf(l.up))}</span><span class="badge">✓</span>` : ''}
         </button>`; }).join('')}
-    </div>`;
+    </div>
+    ${hint('Was bedeuten Punkte und Lautschrift?', `<ul>
+          <li><span class="str" style="margin:0 5px 0 0">${dots(2)}</span> = wie sicher du den Buchstaben schon kannst</li>
+          <li><b>GROSS</b> = betonte Silbe (ma-la-KO)</li>
+          <li><b>ss</b> = scharfes s wie in „Fuß“, <b>s</b> = summendes s wie in „Sonne“</li>
+          <li><b>sh</b> = summendes sch wie in „Garage“</li>
+          <li><b>ch</b> = wie in „Bach“, <b>z</b> = wie in „Zahn“</li>
+          <li><b>y</b> = dumpfes i (ы), <b>j</b> = wie in „ja“</li>
+          <li>Der Strich über einem Vokal (а́) zeigt die Betonung – im echten Russisch steht er nicht da.</li>
+        </ul>`)}
+    <h2 class="sec-h">Ausprobieren</h2>
+    <section class="card name-card" data-hlroot>
+      <div class="kicker">✍️ Dein Name auf Kyrillisch</div>
+      <input class="name-in" id="nameIn" placeholder="Deinen Vornamen eintippen" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="40">
+      <div class="name-out"><div class="ru" id="nameOut"></div>
+        <button class="ibtn" data-act="sayName" aria-label="Namen anhören">🔊</button>
+        <button class="ibtn" data-act="sayName" data-slow="1" aria-label="Namen langsam anhören">🐢</button></div>
+    </section>
+    <div style="margin-top:14px">${quizCardHTML()}</div>`;
   const inp = $('#nameIn'); inp.value = S.name || '';
   const upd = () => {
     const ru = translitName(inp.value);
@@ -607,7 +597,7 @@ function translitName(input){
 }
 
 /* ---------- 3. Wörter ---------- */
-const wordsUI = {q:'', filter:'all', open:new Set()};   // Suchtext, Filter und aufgeklappte Themen bleiben beim Tab-Wechsel erhalten
+const wordsUI = {q:'', filter:'all', open:new Set(), init:false};   // Suchtext, Filter und aufgeklappte Themen bleiben beim Tab-Wechsel erhalten
 function wordCard(w){
   const k = plainKey(w.syl), fav = S.favs.includes(k), e = S.srs['w:' + k];
   return `<article class="wcard" data-hlroot>
@@ -626,14 +616,14 @@ function wordCard(w){
 }
 function renderWords(){
   const total = visibleWords().length;
-  view.innerHTML = `
-    <section class="card">
-      <b>${total} ${total === 1 ? 'Wort' : 'Wörter'} freigeschaltet</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede geschaffte Station schaltet neue Wörter frei. 🐢 liest Silbe für Silbe, die Bögen leuchten mit. Mit ♡ kommt ein Wort auf deine Merkliste.</p>
-      ${total ? `<input class="name-in" id="wordQ" type="search" placeholder="Suchen: Deutsch, Russisch oder Lautschrift" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Wörter durchsuchen">
-      <div class="seg" id="wordSeg" style="margin:10px 0 0"></div>` : ''}
-    </section>
-    <div id="wordsOut"></div>`;
+  view.innerHTML = total ? `
+    <input class="name-in word-q" id="wordQ" type="search" placeholder="${total} Wörter durchsuchen" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Wörter durchsuchen: Deutsch, Russisch oder Lautschrift">
+    <div class="seg" id="wordSeg" style="margin:10px 0 0"></div>
+    <div id="wordsOut"></div>
+    ${hint('Was bedeuten 🔊, 🐢 und ♡?', '🔊 liest das Wort vor. 🐢 liest Silbe für Silbe, die Bögen leuchten mit. Mit ♡ kommt ein Wort auf deine Merkliste. Jede geschaffte Station schaltet neue Wörter frei.')}`
+    : `<section class="card center"><div style="font-size:44px">📖</div><b>Noch keine Wörter</b>
+      <p class="muted" style="margin:6px 0 12px">Die ersten gibt es an Station 1.</p>
+      <button class="btn primary block" data-act="goTab" data-tab-go="reise">Zur Reise</button></section>`;
   const inp = $('#wordQ');
   if(inp){ inp.value = wordsUI.q; inp.addEventListener('input', () => { wordsUI.q = inp.value; renderWordList(); }); }
   renderWordList();
@@ -656,26 +646,35 @@ function renderWordList(){
         : empty('♡', 'Deine Merkliste ist leer. Tippe bei einem Wort auf ♡, um es hier zu sammeln.'));
     return;
   }
-  const groups = LESSONS.map((L,i) => passed(i)
-    ? `<div class="wgroup-h"><span class="c">${L.city}</span><small>Station ${i+1}, ${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'}</small></div><div class="wlist">${L.words.map(wordCard).join('')}</div>`
-    : `<div class="wgroup-h"><span class="c locked-c">${L.city}</span><small>Station ${i+1}</small></div>
-       <div class="locked-group"><span style="font-size:26px">🔒</span><span>${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'} warten. Schaffe Station ${i+1} auf deiner Reise.</span></div>`).join('');
-  const bonus = BONUS_GROUPS.map(g => knowsAbc()
-    ? `<div class="wgroup-h"><span class="c">${g.emoji} ${g.title}</span><small>${g.words.length} Einträge</small></div><div class="wlist">${g.words.map(wordCard).join('')}</div>`
-    : `<div class="wgroup-h"><span class="c locked-c">${g.emoji} ${g.title}</span></div><div class="locked-group"><span style="font-size:26px">🎁</span><span>${g.words.length} Einträge, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`).join('');
+  // Jede Station ist ein Fach zum Aufklappen, damit nicht alle Wörter auf einmal auf der Seite stehen.
+  // Beim ersten Besuch ist das Fach der zuletzt geschafften Station schon offen.
+  // emoji darf auch eine Zahl sein: dann erscheint die Stationsnummer im Kreis
+  const fold = (id, emoji, title, sub, words) => `<details class="theme" data-theme-id="${id}" ${wordsUI.open.has(id) ? 'open' : ''}>
+      <summary>${typeof emoji === 'number' ? `<span class="th-n" aria-hidden="true">${emoji}</span>` : `<span class="th-e" aria-hidden="true">${emoji}</span>`}<span class="th-t"><b>${title}</b><small>${sub}</small></span></summary>
+      <div class="th-in"><div class="wlist">${words.map(wordCard).join('')}</div></div></details>`;
+  const lockRow = (ic, txt) => `<div class="locked-group slim"><span>${ic}</span><span>${txt}</span></div>`;
+  const nP = LESSONS.filter((L,i) => passed(i)).length, rest = LESSONS.slice(nP);
+  if(!wordsUI.init){ wordsUI.init = true; if(nP && !knowsAbc()) wordsUI.open.add('L' + (nP - 1)); }
+  const count = (L, i) => `${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'}`;
+  const groups = `<h2 class="sec-h">Stationen</h2>`
+    + LESSONS.map((L,i) => passed(i) ? fold('L' + i, i + 1, L.city, count(L, i), L.words) : '').join('')
+    + (rest.length ? lockRow('🔒', `${nP ? 'Als Nächstes' : 'Zuerst'}: Station ${nP + 1} mit ${count(rest[0], nP)}${rest.length > 1 ? `, danach noch ${rest.length - 1} ${rest.length === 2 ? 'Station' : 'Stationen'}` : ''}.`) : '');
+  const bonus = knowsAbc()
+    ? `<h2 class="sec-h">Extras</h2>` + BONUS_GROUPS.map((g, k) => fold('B' + k, g.emoji, g.title, `${g.words.length} Einträge`, g.words)).join('')
+    : lockRow('🎁', `${BONUS_GROUPS.reduce((a, g) => a + g.words.length, 0)} Extra-Einträge nach Station 7.`);
   // Geöffnete Themen stehen oben, damit man sie findet. Solange sie gesperrt sind, stören sie dort nur.
   out.innerHTML = knowsAbc() ? themesHTML() + groups + bonus : groups + bonus + themesHTML();
 }
 // Themenpakete zum Aufklappen. <details> kann das Auf- und Zuklappen von selbst, auch mit der Tastatur.
 function themesHTML(){
   const head = `<h2 class="sec-h">Themen</h2>`;
-  if(!knowsAbc()) return `${head}<div class="locked-group"><span style="font-size:26px">🔒</span><span>${THEME_WORDS.length} Wörter und Sätze zu ${THEMES.map(T => T.title).join(', ')}. Sie öffnen sich, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`;
+  if(!knowsAbc()) return `<div class="locked-group slim"><span>🔒</span><span>${THEMES.length} Themen mit ${THEME_WORDS.length} Wörtern und Sätzen nach Station 7.</span></div>`;
   return head + THEMES.map(T => {
     const on = !!S.themes[T.id], n = T.words.length, sure = T.words.filter(w => levelOf(keyOf(w)) === 3).length, left = waiting(T).length;
     return `<details class="theme" data-theme-id="${T.id}" ${wordsUI.open.has(T.id) ? 'open' : ''}>
-      <summary><span class="th-e" aria-hidden="true">${T.emoji}</span><span class="th-t"><b>${T.title}</b><small>${n} Einträge, davon ${T.words.filter(isPhrase).length} Sätze und Wendungen${on ? ` · ${n - left} im Training, ${sure} sitzen sicher` : ''}</small></span></summary>
+      <summary><span class="th-e" aria-hidden="true">${T.emoji}</span><span class="th-t"><b>${T.title}</b><small>${n} Einträge${on ? ` · ${n - left} im Training, ${sure} sicher` : ''}</small></span></summary>
       <div class="th-in">
-        <p class="small muted">${!on ? `Lies und hör dir die Einträge erst an. Wenn du übst, starten ${PORTION} davon. Danach kommen jeden Tag bis zu ${PORTION} neue dazu.` : left ? `${n - left} von ${n} Einträgen sind in deinem Training. Jeden Tag kommen bis zu ${PORTION} neue dazu, sobald du die letzten geübt hast.` : 'Alle Einträge dieses Themas sind in deinem Training.'}</p>
+        <p class="small muted">${!on || left ? `Du übst in Portionen: jeden Tag bis zu ${PORTION} neue Einträge.` : 'Alle Einträge sind in deinem Training.'}</p>
         <div class="row"><button class="btn primary" data-act="theme" data-id="${T.id}">🎯 Üben</button><button class="btn" data-act="theme" data-kind="build" data-id="${T.id}">🧱 Satzbau</button></div>
         <div class="row" style="margin-top:10px"><button class="btn" data-act="theme" data-kind="gap" data-id="${T.id}">🕳️ Lückentext</button>${on && left ? `<button class="btn" data-act="moreWords" data-id="${T.id}">➕ ${Math.min(PORTION, left)} neue</button>` : ''}</div>
         <div class="wlist">${T.words.map(wordCard).join('')}</div>
@@ -727,6 +726,7 @@ function renderProfil(){
   const words = unlockedWords(), sureW = words.filter(w => levelOf(keyOf(w)) === 3).length;
   const stat = (v, l) => `<div class="pstat"><b>${v}</b><span>${l}</span></div>`;
   const earned = BADGES.filter(b => S.badges[b.id]).length;
+  const bdg = (b, has) => `<div class="bdg${has ? ' has' : ''}"><span class="be" aria-hidden="true">${has ? b.e : '🔒'}</span><b>${b.t}</b><span>${b.d}</span></div>`;
   view.innerHTML = `
     <section class="card pf-head">
       <span class="pf-ava" aria-hidden="true">${ruName ? esc(ruName[0]) : 'Я'}</span>
@@ -737,30 +737,29 @@ function renderProfil(){
       </div>
     </section>
     <div class="pstats">
-      ${stat(`⭐ ${S.stars}`, 'Sterne gesamt')}
-      ${stat(`🔥 ${streakNow()}`, `Tage am Stück (Rekord ${S.streak.max})`)}
-      ${stat(tot ? Math.round(S.stats.r / tot * 100) + ' %' : '–', tot ? `Trefferquote bei ${tot} Antworten` : 'Trefferquote')}
-      ${stat(`${S.learned.length}/33`, 'Buchstaben gesammelt')}
-      ${stat(`${sureW}/${words.length}`, 'Wörter sitzen sicher')}
-      ${stat(`${Object.keys(S.written).length}/33`, 'Buchstaben geschrieben')}
+      ${stat(`⭐ ${S.stars}`, 'Sterne')}
+      ${stat(`🔥 ${streakNow()}`, `Tage am Stück`)}
+      ${stat(tot ? Math.round(S.stats.r / tot * 100) + ' %' : '–', 'Treffer')}
+      ${stat(`${S.learned.length}/33`, 'Buchstaben')}
+      ${stat(`${sureW}/${words.length}`, 'Wörter sicher')}
+      ${stat(`${Object.keys(S.written).length}/33`, 'geschrieben')}
     </div>
     <h2 class="sec-h">Deine Woche</h2>
     <section class="card">
-      <div class="small muted">${weekSum} Sterne in den letzten 7 Tagen. Die Linie zeigt dein Tagesziel.</div>
+      <div class="small muted">${weekSum} Sterne in 7 Tagen</div>
       <ol class="week" style="--goal:${S.goal / top}" aria-label="Sterne pro Tag in den letzten 7 Tagen">
         ${week.map(d => `<li class="${d.n >= S.goal ? 'hit' : ''}${d.dn === today ? ' now' : ''}"><span class="v">${d.n || ''}</span><i style="--h:${d.n / top}"></i><span class="d">${d.wd}</span><span class="sr">${d.n} Sterne</span></li>`).join('')}
       </ol>
-      <div class="lbl" style="margin-top:14px">Tagesziel: Sterne pro Tag</div>
+      <div class="lbl" style="margin-top:14px">Tagesziel (gestrichelte Linie)</div>
       <div class="seg">${GOALS.map(g => `<button class="${S.goal === g ? 'sel' : ''}" data-act="setGoal" data-v="${g}" aria-pressed="${S.goal === g}">${g}</button>`).join('')}</div>
     </section>
     <h2 class="sec-h">Abzeichen <small class="muted" style="font-family:var(--font);font-size:14px">${earned} von ${BADGES.length}</small></h2>
-    <div class="badges">
-      ${BADGES.map(b => { const has = !!S.badges[b.id]; return `<div class="bdg${has ? ' has' : ''}"><span class="be" aria-hidden="true">${has ? b.e : '🔒'}</span><b>${b.t}</b><span>${b.d}</span></div>`; }).join('')}
-    </div>
+    ${earned ? `<div class="badges">${BADGES.filter(b => S.badges[b.id]).map(b => bdg(b, true)).join('')}</div>` : `<p class="muted" style="margin:0 2px;font-weight:700">Das erste gibt es für Station 1.</p>`}
+    ${earned < BADGES.length ? `<details class="key hint"><summary>🔒 ${BADGES.length - earned} weitere ansehen</summary><div class="badges" style="margin-top:10px">${BADGES.filter(b => !S.badges[b.id]).map(b => bdg(b, false)).join('')}</div></details>` : ''}
     <h2 class="sec-h">Backup</h2>
     <section class="card">
-      <p style="font-size:15px;font-weight:700" class="muted">Dein Fortschritt liegt nur in diesem Browser. Sichere ihn als Datei, bevor du das Handy wechselst oder Browserdaten löschst.</p>
       <div class="row"><button class="btn" data-act="export">💾 Sichern</button><button class="btn" data-act="import">📂 Einspielen</button></div>
+      ${hint('Wozu ein Backup?', 'Dein Fortschritt liegt nur in diesem Browser. Sichere ihn als Datei, bevor du das Handy wechselst oder Browserdaten löschst.')}
     </section>
     <button class="btn block" style="margin-top:14px" data-act="settings">⚙️ Einstellungen</button>`;
 }
@@ -1089,31 +1088,30 @@ function diffHTML(typed, target){
 /* ---------- 4. Training ---------- */
 function renderTraining(){
   const weak = weakLetters();
+  // Warum eine Übung noch gesperrt ist, in zwei, drei Wörtern
+  const why = T => T.need === 'gram' ? 'nach 1 Grammatik-Station' : T.need === 'sentences' || T.need === 'gaps' ? (knowsAbc() ? 'erst ein Thema üben' : 'ab Station 7') : 'ab Station 1';
+  // Die Kachel zeigt nur Symbol und Namen. Die Beschreibung steht unten in der aufklappbaren Übersicht.
   const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
-    <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
-      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'gram' ? 'Schaffe erst eine Station der Grammatik-Reise.' : T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' || T.need === 'gaps' ? (knowsAbc() ? 'Übe erst ein paar Sätze aus einem Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
-      ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${T.n || TRAIN_N}</span>` : ''}
+    <button class="tile" data-act="startTraining" data-mode="${k}" title="${esc(T.desc)}" ${ok ? '' : 'disabled'}>
+      <span class="e">${T.e}</span><span class="tx"><b>${T.title}</b>${ok ? (S.best[k] ? `<span class="rec">Rekord ${S.best[k]}/${T.n || TRAIN_N}</span>` : '') : `<span>🔒 ${why(T)}</span>`}</span>
     </button>`; };
-  const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
+  const keys = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g);
+  const grp = g => keys(g).map(tile).join('');
   view.innerHTML = `
-    <section class="card">
-      <b>Wiederholen macht den Meister 💪</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede Runde hat ${TRAIN_N} Fragen – nur mit dem, was du schon gelernt hast. Was dir schwerfällt, kommt öfter dran. Jede richtige Antwort bringt einen ⭐.</p>
-    </section>
     ${reviewCardHTML()}
     ${weak.length ? `<section class="card weak" style="margin-top:14px"><b>🤔 Deine Wackel-Buchstaben</b>
-      <div class="small muted">Die hast du zuletzt verwechselt. Antippen zeigt die Karte mit Eselsbrücke.</div>
       <div class="lchips">${weak.map(l => `<button class="lchip t-${l.type}" data-act="letter" data-i="${LETTER_IDX[l.up]}" aria-label="Buchstabe ${l.up} ansehen">${l.up}${l.low}</button>`).join('')}</div>
       <button class="btn block" data-act="weak">🎯 Gezielt üben</button></section>` : ''}
-    <h2 class="sec-h">🎲 ABC-Quiz</h2>
-    ${quizCardHTML()}
-    <h2 class="sec-h">👆 Erkennen & Auswählen</h2>
+    ${currentLesson() === 0 ? `<button class="btn primary block" data-act="startLesson" data-i="0">🚂 Zur ersten Station</button>` : ''}
+    <h2 class="sec-h${S.learned.length || currentLesson() === 0 ? '' : ' first'}">Erkennen</h2>
     <div class="tgrid">${grp('mc')}</div>
-    <h2 class="sec-h">⌨️ Tippen & Benennen</h2>
+    <h2 class="sec-h">Tippen</h2>
     <div class="tgrid">${grp('type')}</div>
-    <h2 class="sec-h">🎮 Schreiben & Spielen</h2>
+    <h2 class="sec-h">Schreiben & Spielen</h2>
     <div class="tgrid">${grp('play')}</div>
-    ${currentLesson() === 0 ? `<button class="btn primary block" style="margin-top:16px" data-act="startLesson" data-i="0">🚂 Zur ersten Station</button>` : ''}`;
+    <div style="margin-top:14px">${quizCardHTML()}</div>
+    ${hint('Was macht welche Übung?', `<p>Jede Runde hat ${TRAIN_N} Fragen, nur mit dem, was du schon gelernt hast. Was dir schwerfällt, kommt öfter dran. Jede richtige Antwort bringt einen ⭐.</p>
+      <ul>${['mc', 'type', 'play'].flatMap(keys).map(k => `<li>${TRAININGS[k].e} <b>${TRAININGS[k].title}:</b> ${TRAININGS[k].desc}</li>`).join('')}</ul>`)}`;
 }
 
 /* ---------- ABC-Quiz: Einstellungen ---------- */
@@ -1150,8 +1148,8 @@ function kbdSeg(from){
       <button class="${S.kbd === 'system' ? 'sel' : ''}" data-act="setKbd" data-v="system" data-from="${from}">📱 Eigene Tastatur</button>
     </div>
     <div class="small muted">${S.kbd === 'system'
-      ? 'Du tippst mit der Tastatur deines Geräts – stell sie vorher auf Russisch um (🌐).'
-      : 'Die Fibel-Tastatur hat das russische Layout ЙЦУКЕН. Am Computer kannst du auch deine echte Tastatur benutzen – die Tasten werden automatisch umgesetzt.'}</div>`;
+      ? 'Stell die Tastatur deines Geräts vorher auf Russisch um (🌐).'
+      : 'Russisches Layout ЙЦУКЕН. Am Computer geht auch die echte Tastatur.'}</div>`;
 }
 const KBD_HELP = `
   <h3>📱 iPhone / iPad</h3>
@@ -1792,16 +1790,8 @@ function openSettings(keep){
   const themeBtn = (val, label) => `<button class="${S.theme === val ? 'sel' : ''}" data-act="setTheme" data-v="${val}" aria-pressed="${S.theme === val}">${label}</button>`;
   openSheet(`<div class="settings">
     <h2 class="p-title" style="margin:4px 0 12px">⚙️ Einstellungen</h2>
-    <div class="card">
-      <div class="stat"><span>Buchstaben gesammelt</span><b>${S.learned.length} / 33</b></div>
-      <div class="stat"><span>Stationen geschafft</span><b>${LESSONS.filter((L,i) => passed(i)).length} / ${LESSONS.length}</b></div>
-      <div class="stat"><span>Sterne</span><b>⭐ ${S.stars}</b></div>
-      <div class="stat"><span>Tage am Stück</span><b>🔥 ${streakNow()}</b></div>
-      <div class="stat"><span>Heute zum Wiederholen</span><b>🔁 ${dueLetters().length}</b></div>
-    </div>
     <h3>🌗 Design</h3>
     <div class="seg">${themeBtn('auto', '🖥️ Automatisch')}${themeBtn('light', '☀️ Hell')}${themeBtn('dark', '🌙 Dunkel')}</div>
-    <div class="small muted">„Automatisch“ folgt der Einstellung deines Handys.</div>
     <h3>⌨️ Tastatur fürs Tippen</h3>
     ${kbdSeg('settings')}
     <details class="key"><summary>Russische Tastatur einrichten</summary>${KBD_HELP}</details>
@@ -1812,17 +1802,15 @@ function openSettings(keep){
       <button class="btn primary" data-act="say" data-text="При-ве́т! Да-ва́й у-чи́ть рус-ский язы́к.">▶️ Normal</button>
       <button class="btn" data-act="say" data-slow="1" data-text="При-ве́т!">🐢 Langsam</button>
     </div>
-    <p class="muted" style="font-size:14px;margin-top:8px">Während vorgelesen wird, pulsiert die Taste blau. „Langsam“ liest Silbe für Silbe und dann das ganze Wort.</p>
     ${v ? `<details class="key"><summary>Anleitung: Russische Stimme installieren</summary>${VOICE_HELP}</details>` : VOICE_HELP}
     <h3>🎵 Effekt-Töne</h3>
     <button class="btn block" data-act="sfxToggle">${S.sfx ? '🔔 Effekt-Töne: an' : '🔕 Effekt-Töne: aus'}</button>
-    <h3>📲 Als App auf dem Handy</h3>
-    <ol>
+    <h3>📲 Als App</h3>
+    ${hint('Auf den Startbildschirm legen', `<ol>
       <li><b>iPhone:</b> In Safari öffnen → Teilen-Symbol (□↑) → „Zum Home-Bildschirm“</li>
       <li><b>Android:</b> In Chrome öffnen → Menü ⋮ → „Zum Startbildschirm hinzufügen“</li>
-    </ol>
+    </ol>`)}
     <h3>🗑️ Fortschritt</h3>
-    <p class="muted" style="font-size:15px">Dein Fortschritt wird automatisch auf diesem Gerät gespeichert.</p>
     <button class="btn block" style="color:var(--red-ink);border-color:var(--red-line)" data-act="reset">Fortschritt zurücksetzen</button>
   </div>`, keep);
 }
@@ -1836,11 +1824,11 @@ async function resetAll(){
 
 /* ---------- Navigation ---------- */
 const TABS = {
-  reise:   {title:'Deine Reise',  sub:'Москва → Владивосток', render:renderReise},
-  abc:     {title:'Das ABC',      sub:'Alle 33 Buchstaben',    render:renderAbc},
-  woerter: {title:'Wörter',       sub:'Dein Wortschatz',       render:renderWords},
-  training:{title:'Training',     sub:'Wiederholen & glänzen', render:renderTraining},
-  profil:  {title:'Profil',       sub:'Fortschritt & Abzeichen', render:renderProfil},
+  reise:   {title:'Deine Reise', render:renderReise},
+  abc:     {title:'Das ABC', render:renderAbc},
+  woerter: {title:'Wörter', render:renderWords},
+  training:{title:'Training', render:renderTraining},
+  profil:  {title:'Profil', render:renderProfil},
 };
 // stay = nur neu zeichnen (z. B. nach einer Runde): keine Überblendung, Scroll-Position bleibt
 function setTab(t, stay){
@@ -1849,7 +1837,6 @@ function setTab(t, stay){
     S.tab = t; save();
     document.querySelectorAll('.tab').forEach(b => { if(b.dataset.tab === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
     $('#pageTitle').textContent = TABS[t].title;
-    $('#pageSub').textContent = TABS[t].sub;
     const y = window.scrollY;
     TABS[t].render();
     window.scrollTo(0, stay ? y : 0);

@@ -181,6 +181,26 @@ test('Satz-Diktat: tippen auf der App-Tastatur, mit und ohne Leerzeichen', async
   assert.equal(await page.evaluate(() => curQ().answered), false);
 });
 
+test('Aufgeräumte Seiten: Wörter in Fächern, Erklärungen eingeklappt, Logo führt zur Reise', async t => {
+  const page = await start(t, {stars:9, lessons:{0:3, 1:2}, learned:ALLE.slice(0, 9)});
+  await page.click('.tab[data-tab="woerter"]');
+  await page.waitForSelector('#wordsOut details.theme');
+  // Zwei geschaffte Stationen = zwei Fächer, nur das neueste ist offen
+  assert.equal(await page.locator('#wordsOut details.theme').count(), 2);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#wordsOut details.theme')].map(d => d.open)), [false, true]);
+  await page.click('#wordsOut details.theme >> nth=0 >> summary');
+  assert.equal(await page.locator('#wordsOut details[open] .wcard').count(), await page.evaluate(() => LESSONS[0].words.length + LESSONS[1].words.length));
+  // Erklärungen stehen nicht offen auf der Seite
+  for(const tab of ['abc', 'training', 'profil']){
+    await page.click(`.tab[data-tab="${tab}"]`);
+    await page.waitForFunction(x => S.tab === x, tab);
+    assert.ok(await page.locator('#view details.hint').count() > 0, `${tab} hat keine aufklappbare Erklärung`);
+    assert.equal(await page.locator('#view details.hint[open]').count(), 0);
+  }
+  await page.click('.top-logo');
+  await page.waitForFunction(() => S.tab === 'reise');
+});
+
 test('Neue Wörter kommen in Fünfer-Portionen', async t => {
   const page = await start(t, FERTIG);
   const inTr = () => page.evaluate(() => THEMES[0].words.filter(inTraining).length);
