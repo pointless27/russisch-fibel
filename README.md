@@ -9,13 +9,25 @@ als Zugreise von Moskau nach Wladiwostok. Läuft komplett im Browser, ohne Serve
 |---|---|
 | `index.html` | Das Grundgerüst der Seite (Kopfzeile, Navigation, Dialoge) |
 | `css/app.css` | Das gesamte Aussehen, inklusive Dunkelmodus und Computer-Layout |
-| `js/data-ru.js` | **Nur Inhalte**: Buchstaben, Stationen, Wörter, Bonus-Pakete, Tastatur |
+| `js/data-ru.js` | **Nur Inhalte**: Buchstaben, Stationen, Wörter, Bonus-Pakete, Themenpakete, Tastatur |
 | `js/app.js` | **Nur Logik**: Lernkartei, Aufgaben, Spiele, Profil, Speichern |
 | `sw.js` | Service Worker: speichert die App auf dem Gerät, damit sie offline läuft |
 | `manifest.json`, Icons | Damit man die App auf dem Home-Bildschirm installieren kann |
 
 Neue Wörter oder Stationen trägt man nur in `js/data-ru.js` ein. Eine weitere Sprache
 bekäme später ihre eigene Daten-Datei mit demselben Aufbau.
+
+## Neue Sätze eintragen
+
+Themenpakete stehen in `js/data-ru.js` in der Liste `THEMES`. Ein Eintrag ist eine Zeile:
+
+```js
+{syl:'Я пью ко́-фе.', laut:'ja pju KO-fje', de:'Ich trinke Kaffee.', emoji:'☕', alt:['Кофе я пью']},
+```
+
+`syl` ist Russisch mit Silbenstrichen und Betonung, `laut` die Aussprache, `de` die Übersetzung.
+Sätze ab drei Wörtern kommen automatisch ins Satzbau-Spiel. `alt` ist freiwillig und nennt
+weitere richtige Wortstellungen, die das Spiel auch gelten lässt.
 
 ## Lokal starten
 

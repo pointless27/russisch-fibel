@@ -13,7 +13,8 @@ LETTERS.forEach((l,i) => { LETTER_BY[l.up] = l; LETTER_IDX[l.up] = i; TYPE_OF[l.
 const LESSON_OF = {}; LESSONS.forEach((L,i) => L.letters.forEach(up => LESSON_OF[up] = i));
 
 const noStress = s => s.replace(/́/g, '');
-const joinSyl = s => s.replace(/-/g, '');
+// "-" trennt nur Silben und verschwindet beim Zusammensetzen, "=" steht für einen echten Bindestrich (по-русски)
+const joinSyl = s => s.replace(/-/g, '').replace(/=/g, '-');
 const plainKey = s => noStress(joinSyl(s)).toLowerCase();
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function shuffle(a){ a = [...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -31,9 +32,10 @@ function colorize(str){
 }
 // Silbenbögen wie in der Fibel (auch für ganze Sätze)
 function arcs(text){
-  return `<span class="arcs">${text.split(' ').map(word => `<span class="aw">${word.split('-').map(part => {
-    const m = part.match(/^(.*?)([,.!?…:;]*)$/);
-    return `<span class="arc">${colorize(m[1])}</span>${esc(m[2])}`;
+  return `<span class="arcs" lang="ru">${text.split(' ').map(word => `<span class="aw">${word.replace(/=/g, '=-').split('-').map(part => {
+    const m = part.match(/^(.*?)([,.!?…:;=]*)$/);
+    if(!/[а-яё]/i.test(m[1])) return esc(part);   // ein Gedankenstrich bekommt keinen Silbenbogen
+    return `<span class="arc">${colorize(m[1])}</span>${esc(m[2].replace('=', '-'))}`;
   }).join('')}</span>`).join(' ')}</span>`;
 }
 const sylText = s => typeof s === 'string' ? s : s.s;
@@ -46,13 +48,14 @@ const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'r
   lessons:{}, streak:{count:0, last:''}, today:{date:'', stars:0}, sfx:true, name:'',
   theme:'auto', kbd:'app', srs:{}, quiz:{mode:'typeHear', pool:'mine', len:10},
   // neu: Tagesziel, Sterne pro Tag (für das Wochen-Diagramm), Antwort-Statistik, Merkliste, Abzeichen, Schreib-Sterne
-  goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print'});
+  goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print',
+  themes:{}});   // begonnene Themenpakete: Kurzname → Tag, an dem du angefangen hast
 let S = loadState();
 function loadState(){
   try{
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     const s = Object.assign(freshState(), raw || {});
-    ['best','lessons','srs','days','badges','written'].forEach(k => { if(typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k])) s[k] = {}; });
+    ['best','lessons','srs','days','badges','written','themes'].forEach(k => { if(typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k])) s[k] = {}; });
     ['learned','learnedWords','favs'].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
     s.stats = Object.assign({r:0, w:0}, typeof s.stats === 'object' && s.stats ? s.stats : {});
     s.streak = Object.assign({count:0, last:'', max:0}, typeof s.streak === 'object' && s.streak ? s.streak : {});
@@ -152,10 +155,15 @@ const unlocked = i => i === 0 || passed(i-1);
 const currentLesson = () => LESSONS.findIndex((L,i) => !passed(i));   // -1 = alles geschafft
 const knownLetters = upTo => LESSONS.slice(0, upTo+1).flatMap(L => L.letters).map(up => LETTER_BY[up]);
 const wordsUpTo = upTo => LESSONS.slice(0, upTo+1).flatMap(L => L.words);
+// Alle 33 Buchstaben: über Station 7 oder im ABC mit „Kann ich schon“ gesammelt
+const knowsAbc = () => passed(6) || S.learned.length >= LETTERS.length;
 const unlockedWords = () => {
   const out = LESSONS.filter((L,i) => passed(i)).flatMap(L => L.words);
-  return passed(6) ? out.concat(BONUS_WORDS) : out;
+  return knowsAbc() ? out.concat(BONUS_WORDS, THEMES.filter(T => S.themes[T.id]).flatMap(T => T.words)) : out;
 };
+// Zum Ansehen, Suchen und Merken gibt es alle Themen sofort. Üben (unlockedWords) läuft erst, wenn du ein Thema begonnen hast –
+// sonst lägen auf einen Schlag über 100 unbekannte Einträge in Training und Wiederholung.
+const visibleWords = () => knowsAbc() ? unlockedWords().concat(THEMES.filter(T => !S.themes[T.id]).flatMap(T => T.words)) : unlockedWords();
 
 /* ---------- Sprachausgabe (Web Speech API) ---------- */
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -183,7 +191,7 @@ const Speech = {
     const root = btn && btn.closest('[data-hlroot]');
     const arcEls = root ? [...root.querySelectorAll('.arc')] : [];
     const full = noStress(joinSyl(text)).toLowerCase();
-    const syls = noStress(text).split(/[\s-]+/).map(p => p.replace(/[^\p{L}]/gu, '').toLowerCase()).filter(Boolean);
+    const syls = noStress(text).split(/[\s=-]+/).map(p => p.replace(/[^\p{L}]/gu, '').toLowerCase()).filter(Boolean);
     const parts = [];
     if(slow && syls.length > 1){
       syls.forEach((s,i) => parts.push({t:s, rate:RATE_SYL, hl:[i]}));
@@ -352,7 +360,7 @@ function openLetter(i){
 function toggleLetter(i){
   const up = LETTERS[i].up, k = S.learned.indexOf(up);
   if(k >= 0) S.learned.splice(k,1);
-  else { S.learned.push(up); srsSeed(up); toast('✓ In deine Sammlung aufgenommen'); }
+  else { S.learned.push(up); srsSeed(up); seedWords(); toast('✓ In deine Sammlung aufgenommen'); }
   save(); openLetter(i); if(S.tab === 'abc') renderAbc();
 }
 
@@ -503,7 +511,7 @@ function translitName(input){
 }
 
 /* ---------- 3. Wörter ---------- */
-const wordsUI = {q:'', filter:'all'};   // Suchtext und Filter bleiben beim Tab-Wechsel erhalten
+const wordsUI = {q:'', filter:'all', open:new Set()};   // Suchtext, Filter und aufgeklappte Themen bleiben beim Tab-Wechsel erhalten
 function wordCard(w){
   const k = plainKey(w.syl), fav = S.favs.includes(k), e = S.srs['w:' + k];
   return `<article class="wcard" data-hlroot>
@@ -521,7 +529,7 @@ function wordCard(w){
   </article>`;
 }
 function renderWords(){
-  const total = unlockedWords().length;
+  const total = visibleWords().length;
   view.innerHTML = `
     <section class="card">
       <b>${total} ${total === 1 ? 'Wort' : 'Wörter'} freigeschaltet</b>
@@ -544,7 +552,7 @@ function renderWordList(){
   const hit = w => w.de.toLowerCase().includes(q) || plainKey(w.syl).includes(q) || w.laut.toLowerCase().replace(/[-\s]/g, '').includes(qFlat);
   const empty = (ic, txt) => `<div class="locked-group" style="margin-top:14px"><span style="font-size:26px">${ic}</span><span>${txt}</span></div>`;
   if(wordsUI.filter === 'fav' || q){
-    const base = wordsUI.filter === 'fav' ? favWords() : unlockedWords();
+    const base = wordsUI.filter === 'fav' ? favWords() : visibleWords();
     const list = q ? base.filter(hit) : base;
     out.innerHTML = (wordsUI.filter === 'fav' && favN ? `<button class="btn primary block" style="margin-top:14px" data-act="favs">🎯 Merkliste üben</button>` : '')
       + (list.length ? `<div class="wlist" style="margin-top:14px">${list.map(wordCard).join('')}</div>`
@@ -556,10 +564,26 @@ function renderWordList(){
     ? `<div class="wgroup-h"><span class="c">${L.city}</span><small>Station ${i+1}, ${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'}</small></div><div class="wlist">${L.words.map(wordCard).join('')}</div>`
     : `<div class="wgroup-h"><span class="c locked-c">${L.city}</span><small>Station ${i+1}</small></div>
        <div class="locked-group"><span style="font-size:26px">🔒</span><span>${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'} warten. Schaffe Station ${i+1} auf deiner Reise.</span></div>`).join('');
-  const bonus = BONUS_GROUPS.map(g => passed(6)
+  const bonus = BONUS_GROUPS.map(g => knowsAbc()
     ? `<div class="wgroup-h"><span class="c">${g.emoji} ${g.title}</span><small>${g.words.length} Einträge</small></div><div class="wlist">${g.words.map(wordCard).join('')}</div>`
     : `<div class="wgroup-h"><span class="c locked-c">${g.emoji} ${g.title}</span></div><div class="locked-group"><span style="font-size:26px">🎁</span><span>${g.words.length} Einträge, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`).join('');
-  out.innerHTML = groups + bonus;
+  // Geöffnete Themen stehen oben, damit man sie findet. Solange sie gesperrt sind, stören sie dort nur.
+  out.innerHTML = knowsAbc() ? themesHTML() + groups + bonus : groups + bonus + themesHTML();
+}
+// Themenpakete zum Aufklappen. <details> kann das Auf- und Zuklappen von selbst, auch mit der Tastatur.
+function themesHTML(){
+  const head = `<h2 class="sec-h">Themen</h2>`;
+  if(!knowsAbc()) return `${head}<div class="locked-group"><span style="font-size:26px">🔒</span><span>${THEME_WORDS.length} Wörter und Sätze zu ${THEMES.map(T => T.title).join(', ')}. Sie öffnen sich, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`;
+  return head + THEMES.map(T => {
+    const on = !!S.themes[T.id], n = T.words.length, sure = T.words.filter(w => levelOf(keyOf(w)) === 3).length;
+    return `<details class="theme" data-theme-id="${T.id}" ${wordsUI.open.has(T.id) ? 'open' : ''}>
+      <summary><span class="th-e" aria-hidden="true">${T.emoji}</span><span class="th-t"><b>${T.title}</b><small>${n} Einträge, davon ${T.words.filter(isPhrase).length} Sätze und Wendungen${on ? ` · ${sure} sitzen sicher` : ''}</small></span></summary>
+      <div class="th-in">
+        <p class="small muted">${on ? 'Dieses Thema ist in deiner Wiederholung.' : 'Lies und hör dir die Einträge erst an. Sobald du übst, kommen sie auch in deine Wiederholung.'}</p>
+        <div class="row"><button class="btn primary" data-act="theme" data-id="${T.id}">🎯 Üben</button><button class="btn" data-act="themeBuild" data-id="${T.id}">🧱 Satzbau</button></div>
+        <div class="wlist">${T.words.map(wordCard).join('')}</div>
+      </div>
+    </details>`; }).join('');
 }
 function toggleFav(k, btn){
   const i = S.favs.indexOf(k);
@@ -685,6 +709,7 @@ if(window.HTMLDialogElement && !('closedBy' in HTMLDialogElement.prototype)){
 }
 
 /* ---------- Fragen (für Lektions-Test & Training) ---------- */
+const isPhrase = w => /\s/.test(w.syl.trim());   // mehr als ein Wort
 const nonSign = arr => arr.filter(l => l.type !== 'sign');
 function pickDistinct(pool, t, key, n){
   const out = [];
@@ -699,7 +724,10 @@ function qLetter(kind, t, pool){
 function qWord(kind, t, pool){
   const base = pool.length >= 4 ? pool : pool.concat(BONUS_WORDS, LESSONS[0].words);
   const key = kind === 'meaning' ? (w => w.de) : (w => plainKey(w.syl));
-  return {kind, t, opts: shuffle([t, ...pickDistinct(base, t, key, 3)]), answered:null};
+  // Bei einem Satz auch Sätze als falsche Antworten nehmen (und bei Wörtern Wörter), sonst verrät schon die Länge die Lösung
+  let wrong = pickDistinct(base.filter(w => isPhrase(w) === isPhrase(t)), t, key, 3);
+  if(wrong.length < 3) wrong = pickDistinct(base, t, key, 3);
+  return {kind, t, opts: shuffle([t, ...wrong]), answered:null};
 }
 function lessonTest(i){
   const L = LESSONS[i], qs = [];
@@ -720,13 +748,14 @@ const TRAININGS = {
   typeWord:  {e:'📝', title:'Wort-Diktat',      desc:'Wort hören – Buchstabe für Buchstabe tippen.', need:'typewords', grp:'type'},
   // n = Anzahl der Aufgaben, falls es nicht die üblichen TRAIN_N sind
   write:     {e:'✍️', title:'Schreiben',        desc:'Buchstaben mit dem Finger nachzeichnen.', need:'letters', grp:'play'},
+  build:     {e:'🧱', title:'Satzbau',          desc:'Einen Satz aus Wortkärtchen zusammensetzen.', need:'sentences', grp:'play'},
   card:      {e:'🃏', title:'Karteikarten',     desc:'Wort ansehen, laut sagen, umdrehen.', need:'words', grp:'play'},
   pairsW:    {e:'🧩', title:'Paare: Wörter',    desc:'Wort und Bedeutung verbinden.', need:'pairwords', grp:'play', n:12},
   pairsL:    {e:'🔗', title:'Paare: Buchstaben',desc:'Buchstabe und Laut verbinden.', need:'letters', grp:'play', n:12},
 };
 const TYPE_KINDS = new Set(['typeHear','typeSound','name','typeWord']);
 const SELF_KINDS = new Set(['name','card']);          // aufdecken und selbst bewerten
-const WORD_KINDS = ['meaning','dictation','card','typeWord'];
+const WORD_KINDS = ['meaning','dictation','card','typeWord','build'];
 const AUDIO_KINDS = new Set(['hear','dictation','typeHear','typeWord']);
 // ABC-Quiz: zufällige Buchstaben (auch alle 33 – schon vor der ersten Station)
 const QUIZ_MODES = {
@@ -738,20 +767,23 @@ const QUIZ_MODES = {
 function trainingPool(mode){
   const T = TRAININGS[mode];
   if(T.need === 'words') return unlockedWords();
-  if(T.need === 'typewords') return unlockedWords().filter(w => !/\s/.test(w.syl.trim()));
-  if(T.need === 'pairwords') return unlockedWords().filter(w => !/\s/.test(w.syl.trim()) && plainKey(w.syl).length <= 12);
+  if(T.need === 'sentences') return unlockedWords().filter(canBuild);
+  if(T.need === 'typewords') return unlockedWords().filter(w => !isPhrase(w));
+  if(T.need === 'pairwords') return unlockedWords().filter(w => !isPhrase(w) && plainKey(w.syl).length <= 12);
   return T.grp === 'type' || mode === 'write' ? myLetters() : nonSign(myLetters());
 }
 function pickKind(t, kinds){
   let ks = kinds;
   if(!Speech.voice && ks.length > 1){ const f = ks.filter(k => !AUDIO_KINDS.has(k)); if(f.length) ks = f; }
   if(t.type === 'sign'){ const f = ks.filter(k => k !== 'hear' && k !== 'sound'); if(f.length) ks = f; }
-  if(t.syl && /\s/.test(t.syl.trim())){ const f = ks.filter(k => k !== 'typeWord'); if(f.length) ks = f; }   // Sätze nicht tippen
+  if(t.syl && !canBuild(t)){ const f = ks.filter(k => k !== 'build'); if(f.length) ks = f; }   // Satzbau erst ab drei Wörtern
+  if(t.syl && isPhrase(t)){ const f = ks.filter(k => k !== 'typeWord'); if(f.length) ks = f; }   // Sätze nicht tippen
   return ks[Math.floor(Math.random() * ks.length)];
 }
 function makeQ(kind, t, pool){
   if(kind === 'hear' || kind === 'sound') return qLetter(kind, t, nonSign(pool));
   if(kind === 'meaning' || kind === 'dictation') return qWord(kind, t, pool);
+  if(kind === 'build') return buildQ(t, pool);
   const r = Math.random();
   if(kind === 'card') return {kind, t, answered:null, open:false, form: r < .35 ? 'de' : 'ru'};
   return {kind, t, answered:null, typed:'', open:false,
@@ -782,6 +814,7 @@ function cardQHTML(q){
 }
 function qHTML(q){
   if(q.kind === 'card') return cardQHTML(q);
+  if(q.kind === 'build') return buildQHTML(q);
   if(TYPE_KINDS.has(q.kind)) return typeQHTML(q);
   const a = q.answered, done = a !== null, isL = !!q.t.up;
   let stage = '';
@@ -877,7 +910,7 @@ function renderTraining(){
   const weak = weakLetters();
   const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
     <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
-      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : 'Schaffe erst Station 1.')}</span>
+      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' ? (knowsAbc() ? 'Beginne erst ein Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
       ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${T.n || TRAIN_N}</span>` : ''}
     </button>`; };
   const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
@@ -1002,10 +1035,22 @@ function startWeak(){
   const weak = weakLetters(); if(!weak.length) return;
   startRound({mode:'weak', title:'Wackel-Buchstaben', items:asItems(weightedOrder(weak, Math.min(TRAIN_N, weak.length * 2)), QUIZ_MODES.mix.kinds, reviewPool()), again:startWeak});
 }
-const favWords = () => unlockedWords().filter(w => S.favs.includes(plainKey(w.syl)));
+const favWords = () => visibleWords().filter(w => S.favs.includes(plainKey(w.syl)));
 function startFavs(){
   const favs = favWords(); if(!favs.length) return;
   startRound({mode:'favs', title:'Merkliste', items:asItems(weightedOrder(favs, Math.min(TRAIN_N, favs.length * 2)), WORD_KINDS, unlockedWords()), again:startFavs});
+}
+// Thema beginnen: ab jetzt gehören seine Einträge zu Training und Wiederholung
+function beginTheme(T){
+  if(S.themes[T.id]) return;
+  S.themes[T.id] = dayNum(); save(); seedWords();
+}
+function startTheme(id, build){
+  const T = THEMES.find(x => x.id === id); if(!T || !knowsAbc()) return;
+  beginTheme(T);
+  const pool = build ? T.words.filter(canBuild) : T.words;
+  startRound({mode:'theme', title:T.title + (build ? ' · Satzbau' : ''), again:() => startTheme(id, build),
+    items:asItems(weightedOrder(pool, Math.min(TRAIN_N, pool.length)), build ? ['build'] : WORD_KINDS, T.words)});
 }
 function startMissed(p){
   startRound({mode:p.mode, title:p.title.replace(/ · Fehler$/, '') + ' · Fehler', items:p.missed, again:p.again});
@@ -1070,6 +1115,70 @@ function refreshStep(){
   const st = P && P.steps[P.at], inner = $('#pBody .p-in'); if(!st || !inner) return;
   inner.innerHTML = playerBody(st); renderFoot();
   if(st.type === 'write') Write.mount(st);
+}
+
+/* ---------- Satzbau ----------
+   Der deutsche Satz steht oben, die russischen Wörter liegen als Kärtchen durcheinander darunter.
+   q.tiles  = alle Kärtchen (die Wörter des Satzes und ein bis zwei, die nicht hineingehören)
+   q.placed = Nummern der gelegten Kärtchen in ihrer Reihenfolge. Nummern statt Wörter, weil ein Wort doppelt vorkommen kann. */
+// Zerlegt einen Satz in Wörter ohne Betonung und Satzzeichen. Das erste Wort wird klein geschrieben, sonst verrät es den Satzanfang.
+function sentenceWords(s){
+  const ws = noStress(joinSyl(s)).split(/\s+/).map(w => w.replace(/[^а-яё-]/gi, '')).filter(w => /[а-яё]/i.test(w));
+  if(ws.length) ws[0] = ws[0][0].toLowerCase() + ws[0].slice(1);
+  return ws;
+}
+const canBuild = w => sentenceWords(w.syl).length >= 3;
+const sentenceKey = words => words.join(' ').toLowerCase();   // zum Vergleichen: Groß und Klein ist hier egal
+function buildQ(t, pool){
+  const words = sentenceWords(t.syl), used = new Set(words.map(w => w.toLowerCase())), extra = [];
+  // Störwörter aus anderen Sätzen; kurze Sätze bekommen zwei, längere eins
+  const others = shuffle((pool || []).concat(THEME_WORDS).filter(w => w !== t && canBuild(w)).flatMap(w => sentenceWords(w.syl)));
+  for(const w of others){
+    if(extra.length >= (words.length <= 4 ? 2 : 1)) break;
+    if(!used.has(w.toLowerCase())){ used.add(w.toLowerCase()); extra.push(w); }
+  }
+  let tiles = shuffle([...words, ...extra]);
+  if(sentenceKey(tiles).startsWith(sentenceKey(words))) tiles = tiles.reverse();   // nicht schon fertig hinlegen
+  return {kind:'build', t, answered:null, tiles, placed:[]};
+}
+function buildQHTML(q){
+  const t = q.t, done = q.answered !== null, ok = q.answered === true;
+  const tile = (k, act, off) => `<button class="wtile" lang="ru" data-act="${act}" data-k="${k}" ${off ? 'disabled' : ''}>${colorize(q.tiles[k])}</button>`;
+  const line = q.placed.map(k => tile(k, 'bBack', done)).join('') || `<span class="ph">${done ? '–' : 'Tippe die Wörter in der richtigen Reihenfolge an.'}</span>`;
+  // Gelegte Kärtchen lassen unten eine Lücke, damit die übrigen nicht verrutschen
+  const bank = q.tiles.map((w, k) => q.placed.includes(k) ? `<span class="wtile gap" aria-hidden="true">${esc(w)}</span>` : tile(k, 'bPick', done)).join('');
+  const head = ok ? 'Richtig gebaut! ⭐ +1' : q.orderOnly ? 'Die Wörter stimmen, die Reihenfolge noch nicht' : 'Fast! So heißt der Satz:';
+  return `<div class="q-prompt">Bau den Satz auf Russisch</div>
+    <div class="q-stage"><div class="b-de"><span aria-hidden="true">${t.emoji}</span> ${esc(t.de)}</div>
+      ${done ? '' : `<button class="pill" data-act="qSay">🔊 Tipp: Satz anhören</button>`}</div>
+    <div class="b-line${done ? (ok ? ' ok' : ' no') : ''}" role="group" aria-label="Dein Satz">${line}</div>
+    ${done ? `<div class="fb ${ok ? 'ok' : 'no'}" data-hlroot><div class="h">${head}</div>
+        <div class="b-sol">${arcs(t.syl)}</div>[${t.laut}]
+        ${ok && q.usedAlt ? '<br><small>💡 Deine Reihenfolge geht auch. Üblicher ist die hier.</small>' : ''}
+        ${q.orderOnly ? '<br><small>💡 Russisch ist bei der Wortstellung recht frei. Lern am besten diese übliche Reihenfolge.</small>' : ''}
+        ${t.note ? `<br><small>💡 ${t.note}</small>` : ''}
+        <div class="row">${speakBtns(false)}</div></div>`
+      : `<div class="b-bank" role="group" aria-label="Wortkärtchen">${bank}</div>`}`;
+}
+// Kärtchen legen (from = 'bank') oder zurücknehmen (from = 'line')
+function buildMove(k, from){
+  const q = curQ(); if(!q || q.kind !== 'build' || q.answered !== null) return;
+  if(from === 'bank'){ if(!q.placed.includes(k)) q.placed.push(k); }
+  else q.placed = q.placed.filter(x => x !== k);
+  refreshQ();
+  // Beim Neuzeichnen verschwindet der angetippte Knopf. Für die Tastatur den Fokus auf ein passendes Kärtchen setzen.
+  const next = $(from === 'bank' ? '.b-bank button' : `.b-bank button[data-k="${k}"]`) || $('#pFoot .primary');
+  if(next) next.focus({preventScroll:true});
+}
+function buildCheck(){
+  const q = curQ(); if(!q || q.kind !== 'build' || q.answered !== null || !q.placed.length) return;
+  const mine = q.placed.map(k => q.tiles[k]), main = sentenceWords(q.t.syl), key = sentenceKey(mine);
+  const ok = key === sentenceKey(main);
+  q.usedAlt = !ok && (q.t.alt || []).some(a => sentenceKey(sentenceWords(a)) === key);
+  q.answered = ok || q.usedAlt;
+  q.orderOnly = !q.answered && sentenceKey([...mine].sort()) === sentenceKey([...main].sort());
+  settle(q, q.answered); refreshQ();
+  Speech.speak(q.t.syl, false, $('#pBody .fb .round'), true);
 }
 
 /* ---------- Schreiben üben ----------
@@ -1302,6 +1411,7 @@ function renderFoot(){
         : `<button class="btn red" data-act="qGrade" data-ok="0">✗ Noch nicht</button><button class="btn green" data-act="qGrade" data-ok="1">✓ Gewusst</button>`;
       else if(q.answered === null) h = TYPE_KINDS.has(q.kind)
         ? `<button class="btn" data-act="qGiveUp">🤷 Weiß nicht</button>${q.kind === 'typeWord' ? '<button class="btn primary" data-act="qSubmit">✓ Prüfen</button>' : ''}`
+        : q.kind === 'build' ? `<button class="btn" data-act="bClear" ${q.placed.length ? '' : 'disabled'}>Leeren</button><button class="btn primary" data-act="bCheck" ${q.placed.length ? '' : 'disabled'}>✓ Prüfen</button>`
         : `<button class="btn" disabled>Wähle eine Antwort</button>`;
       else h = `<button class="btn ${isRight(q) ? 'green' : 'primary'}" data-act="pNext">Weiter ➜</button>`;
       break; }
@@ -1326,7 +1436,7 @@ function autoSpeak(){
   const st = P.steps[P.at];
   if(st.type === 'letter') Speech.speak(st.l.name, false, document.querySelector('#pBody .round'));
   if(st.type === 'write' && st.c === 'up') Speech.speak(st.l.name, false, null, true);
-  if(st.type === 'q' && !['sound','typeSound','name','card'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
+  if(st.type === 'q' && !['sound','typeSound','name','card','build'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
 }
 function pNext(){
   if(!P) return;
@@ -1368,7 +1478,7 @@ function doneHTML(){
       ${P.missed.length ? `<div class="card done-miss"><div class="lbl">Das üben wir nochmal (${P.missed.length})</div>
         <div class="lchips">${P.missed.map(m => m.t.up
           ? `<button class="lchip t-${m.t.type}" data-act="letter" data-i="${LETTER_IDX[m.t.up]}" aria-label="Buchstabe ${m.t.up} ansehen">${m.t.up}${m.t.low}</button>`
-          : `<span class="lchip" style="padding:0 10px;font-size:17px">${colorize(noStress(joinSyl(m.t.syl)))}</span>`).join('')}</div>
+          : `<span class="lchip txt" lang="ru"><span>${colorize(noStress(joinSyl(m.t.syl)))}</span></span>`).join('')}</div>
         ${P.missed.some(m => m.t.up) ? '<div class="small muted" style="margin-top:8px">Antippen zeigt die Buchstaben-Karte mit Eselsbrücke.</div>' : ''}</div>` : ''}
     </div>`;
   }
@@ -1573,6 +1683,12 @@ document.addEventListener('click', e => {
     case 'setKbd': S.kbd = d.v; save(); d.from === 'quiz' ? openQuiz(true) : openSettings(true); break;
     case 'setTheme': S.theme = d.v; save(); applyTheme(); openSettings(true); break;
     case 'pMissed': { const p = P; closePlayer(); startMissed(p); break; }
+    case 'theme': startTheme(d.id, false); break;
+    case 'themeBuild': startTheme(d.id, true); break;
+    case 'bPick': buildMove(+d.k, 'bank'); break;
+    case 'bBack': buildMove(+d.k, 'line'); break;
+    case 'bClear': { const q = curQ(); if(q && q.answered === null){ q.placed = []; refreshQ(); } break; }
+    case 'bCheck': buildCheck(); break;
     case 'mPick': matchPick(d.side, +d.k); break;
     case 'wCheck': Write.check(); break;
     case 'wUndo': Write.undo(); break;
@@ -1626,6 +1742,11 @@ document.addEventListener('keydown', e => {
       if(q.open && (e.key === 'ArrowRight' || e.key === '2')){ grade(true); return; }
       if(q.open && (e.key === 'ArrowLeft' || e.key === '1')){ grade(false); return; }
     }
+    // Satzbau: 1–9 legt das Kärtchen an dieser Stelle, die Rücktaste nimmt das letzte zurück
+    if(q.kind === 'build' && q.answered === null){
+      if(/^[1-9]$/.test(e.key) && +e.key <= q.tiles.length){ buildMove(+e.key - 1, 'bank'); return; }
+      if(e.key === 'Backspace' && q.placed.length){ e.preventDefault(); buildMove(q.placed[q.placed.length - 1], 'line'); return; }
+    }
     if(q.opts && q.answered === null && /^[1-4]$/.test(e.key) && +e.key <= q.opts.length){ answer(+e.key - 1); return; }
   }
   // Enter = Hauptknopf unten (außer ein Knopf hat den Fokus – dann klickt der Browser selbst)
@@ -1644,6 +1765,12 @@ document.addEventListener('input', e => {
   if(q.kind === 'typeWord'){ q.typed = cyr.slice(0, 30); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); }
   else if(cyr) typeKey(cyr.slice(-1));
 });
+
+// Merken, welche Themen aufgeklappt sind. „toggle“ steigt nicht nach oben auf, deshalb true (Capture) am Ende.
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.themeId; if(!id) return;
+  if(e.target.open) wordsUI.open.add(id); else wordsUI.open.delete(id);
+}, true);
 
 // Backup-Datei ausgewählt
 $('#importFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) importBackup(f); });
