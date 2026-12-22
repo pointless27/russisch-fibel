@@ -12,6 +12,7 @@ als Zugreise von Moskau nach Wladiwostok. Läuft komplett im Browser, ohne Serve
 | `js/data-ru.js` | **Nur Inhalte**: Buchstaben, Stationen, Wörter, Bonus-Pakete, Themenpakete, Tastatur |
 | `js/app.js` | **Nur Logik**: Lernkartei, Aufgaben, Spiele, Profil, Speichern |
 | `sw.js` | Service Worker: speichert die App auf dem Gerät, damit sie offline läuft |
+| `tests/`, `package.json`, `.github/` | Automatische Tests, für die App selbst nicht nötig |
 | `manifest.json`, Icons | Damit man die App auf dem Home-Bildschirm installieren kann |
 
 Neue Wörter oder Stationen trägt man nur in `js/data-ru.js` ein. Eine weitere Sprache
@@ -28,6 +29,22 @@ Themenpakete stehen in `js/data-ru.js` in der Liste `THEMES`. Ein Eintrag ist ei
 `syl` ist Russisch mit Silbenstrichen und Betonung, `laut` die Aussprache, `de` die Übersetzung.
 Sätze ab drei Wörtern kommen automatisch ins Satzbau-Spiel. `alt` ist freiwillig und nennt
 weitere richtige Wortstellungen, die das Spiel auch gelten lässt.
+
+Mit `luecke:['richtige Form','falsch','falsch']` kommt ein Satz in den Lückentext, zum Beispiel
+`luecke:['Берлине','Берлин','Берлина']`. Die richtige Form steht zuerst und genau so im Satz.
+
+Einträge aus Themen kommen in Portionen von fünf pro Tag ins Training (`PORTION` in `js/app.js`).
+
+## Tests
+
+Die Tests prüfen, ob nach einer Änderung noch alles funktioniert. GitHub startet sie bei jeder
+Änderung von selbst, das Ergebnis steht unter „Actions“. Auf dem eigenen Rechner (mit [Node](https://nodejs.org)):
+
+```
+npm run test:daten                              # nur die Inhalte, geht sofort
+npm install && npx playwright install chromium  # einmalig, für den Test im Browser
+npm test                                        # alles
+```
 
 ## Lokal starten
 

@@ -50,6 +50,7 @@ const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'r
   // neu: Tagesziel, Sterne pro Tag (für das Wochen-Diagramm), Antwort-Statistik, Merkliste, Abzeichen, Schreib-Sterne
   goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print',
   backup:{day:0, stars:0, later:0},   // letztes Backup (Tag und Sternestand) und bis wann die Erinnerung ruht
+  portionDay:0,   // Tag, an dem zuletzt neue Einträge aus einem Thema dazukamen
   themes:{}});   // begonnene Themenpakete: Kurzname → Tag, an dem du angefangen hast
 let S = loadState();
 function loadState(){
@@ -120,6 +121,32 @@ const weakLetters = () => myLetters().filter(l => S.srs[l.up] && S.srs[l.up].w >
 // Wörter: nur was schon einen Lernkartei-Eintrag hat, kann fällig sein (siehe seedWords)
 const dueWords = () => unlockedWords().filter(w => { const e = S.srs[keyOf(w)]; return e && e.d <= dayNum(); })
   .sort((a,b) => boxOf(keyOf(a)) - boxOf(keyOf(b)));
+// Neue Einträge aus Themen kommen in kleinen Portionen dazu: beim Beginnen eines Themas und danach höchstens einmal am Tag.
+// Ein Eintrag gehört zum Training, sobald er einen Platz in der Lernkartei (S.srs) hat.
+const PORTION = 5;
+const inTraining = w => !!S.srs[keyOf(w)];
+const isFresh = w => { const e = S.srs[keyOf(w)]; return !!e && e.b === 0 && !e.r && !e.w; };   // eingeführt, aber noch nie beantwortet
+const waiting = T => T.words.filter(w => !inTraining(w));
+// Die nächste Portion: drei Wörter und zwei Sätze, damit Lückentext und Satzbau gleich mitlaufen. Fehlt eine Sorte, füllt die andere auf.
+function nextPortion(T){
+  const rest = waiting(T), words = rest.filter(w => !isPhrase(w)), sents = rest.filter(isPhrase).sort((a,b) => canBuild(b) - canBuild(a));
+  const pick = [...words.slice(0, 3), ...sents.slice(0, 2)];
+  return pick.concat(rest.filter(w => !pick.includes(w))).slice(0, PORTION);
+}
+function addPortion(T){
+  const list = nextPortion(T), t = dayNum();
+  list.forEach(w => { S.srs[keyOf(w)] = {b:0, d:t, u:0, r:0, w:0}; });
+  if(list.length){ S.portionDay = t; save(); }
+  return list.length;
+}
+// Läuft beim Start und vor jeder Wiederholung. Wer noch unbeantwortete neue Einträge hat, bekommt keine weiteren.
+function dailyPortion(){
+  if(!knowsAbc() || S.portionDay === dayNum()) return 0;
+  const begun = THEMES.filter(T => S.themes[T.id]);
+  if(begun.some(T => T.words.some(isFresh))) return 0;
+  const T = begun.find(T => waiting(T).length);
+  return T ? addPortion(T) : 0;
+}
 // Freigeschaltete Wörter in die Lernkartei legen – gestaffelt, damit nicht alle am selben Tag fällig werden
 function seedWords(){
   let n = 0;
@@ -161,11 +188,11 @@ const wordsUpTo = upTo => LESSONS.slice(0, upTo+1).flatMap(L => L.words);
 const knowsAbc = () => passed(6) || S.learned.length >= LETTERS.length;
 const unlockedWords = () => {
   const out = LESSONS.filter((L,i) => passed(i)).flatMap(L => L.words);
-  return knowsAbc() ? out.concat(BONUS_WORDS, THEMES.filter(T => S.themes[T.id]).flatMap(T => T.words)) : out;
+  return knowsAbc() ? out.concat(BONUS_WORDS, THEMES.filter(T => S.themes[T.id]).flatMap(T => T.words.filter(inTraining))) : out;
 };
-// Zum Ansehen, Suchen und Merken gibt es alle Themen sofort. Üben (unlockedWords) läuft erst, wenn du ein Thema begonnen hast –
+// Zum Ansehen, Suchen und Merken gibt es alle Themen sofort. Geübt (unlockedWords) wird nur, was schon in einer Portion dran war –
 // sonst lägen auf einen Schlag über 100 unbekannte Einträge in Training und Wiederholung.
-const visibleWords = () => knowsAbc() ? unlockedWords().concat(THEMES.filter(T => !S.themes[T.id]).flatMap(T => T.words)) : unlockedWords();
+const visibleWords = () => knowsAbc() ? unlockedWords().concat(THEMES.flatMap(T => S.themes[T.id] ? waiting(T) : T.words)) : unlockedWords();
 
 /* ---------- Sprachausgabe (Web Speech API) ---------- */
 const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -608,12 +635,13 @@ function themesHTML(){
   const head = `<h2 class="sec-h">Themen</h2>`;
   if(!knowsAbc()) return `${head}<div class="locked-group"><span style="font-size:26px">🔒</span><span>${THEME_WORDS.length} Wörter und Sätze zu ${THEMES.map(T => T.title).join(', ')}. Sie öffnen sich, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`;
   return head + THEMES.map(T => {
-    const on = !!S.themes[T.id], n = T.words.length, sure = T.words.filter(w => levelOf(keyOf(w)) === 3).length;
+    const on = !!S.themes[T.id], n = T.words.length, sure = T.words.filter(w => levelOf(keyOf(w)) === 3).length, left = waiting(T).length;
     return `<details class="theme" data-theme-id="${T.id}" ${wordsUI.open.has(T.id) ? 'open' : ''}>
-      <summary><span class="th-e" aria-hidden="true">${T.emoji}</span><span class="th-t"><b>${T.title}</b><small>${n} Einträge, davon ${T.words.filter(isPhrase).length} Sätze und Wendungen${on ? ` · ${sure} sitzen sicher` : ''}</small></span></summary>
+      <summary><span class="th-e" aria-hidden="true">${T.emoji}</span><span class="th-t"><b>${T.title}</b><small>${n} Einträge, davon ${T.words.filter(isPhrase).length} Sätze und Wendungen${on ? ` · ${n - left} im Training, ${sure} sitzen sicher` : ''}</small></span></summary>
       <div class="th-in">
-        <p class="small muted">${on ? 'Dieses Thema ist in deiner Wiederholung.' : 'Lies und hör dir die Einträge erst an. Sobald du übst, kommen sie auch in deine Wiederholung.'}</p>
-        <div class="row"><button class="btn primary" data-act="theme" data-id="${T.id}">🎯 Üben</button><button class="btn" data-act="themeBuild" data-id="${T.id}">🧱 Satzbau</button></div>
+        <p class="small muted">${!on ? `Lies und hör dir die Einträge erst an. Wenn du übst, starten ${PORTION} davon. Danach kommen jeden Tag bis zu ${PORTION} neue dazu.` : left ? `${n - left} von ${n} Einträgen sind in deinem Training. Jeden Tag kommen bis zu ${PORTION} neue dazu, sobald du die letzten geübt hast.` : 'Alle Einträge dieses Themas sind in deinem Training.'}</p>
+        <div class="row"><button class="btn primary" data-act="theme" data-id="${T.id}">🎯 Üben</button><button class="btn" data-act="theme" data-kind="build" data-id="${T.id}">🧱 Satzbau</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn" data-act="theme" data-kind="gap" data-id="${T.id}">🕳️ Lückentext</button>${on && left ? `<button class="btn" data-act="moreWords" data-id="${T.id}">➕ ${Math.min(PORTION, left)} neue</button>` : ''}</div>
         <div class="wlist">${T.words.map(wordCard).join('')}</div>
       </div>
     </details>`; }).join('');
@@ -803,14 +831,18 @@ const TRAININGS = {
   // n = Anzahl der Aufgaben, falls es nicht die üblichen TRAIN_N sind
   write:     {e:'✍️', title:'Schreiben',        desc:'Buchstaben mit dem Finger nachzeichnen.', need:'letters', grp:'play'},
   build:     {e:'🧱', title:'Satzbau',          desc:'Einen Satz aus Wortkärtchen zusammensetzen.', need:'sentences', grp:'play'},
+  gap:       {e:'🕳️', title:'Lückentext',       desc:'Die richtige Wortform in einen Satz einsetzen.', need:'gaps', grp:'mc'},
+  typeSent:  {e:'💬', title:'Satz-Diktat',      desc:'Einen ganzen Satz hören und tippen.', need:'sentences', grp:'type'},
   card:      {e:'🃏', title:'Karteikarten',     desc:'Wort ansehen, laut sagen, umdrehen.', need:'words', grp:'play'},
   pairsW:    {e:'🧩', title:'Paare: Wörter',    desc:'Wort und Bedeutung verbinden.', need:'pairwords', grp:'play', n:12},
   pairsL:    {e:'🔗', title:'Paare: Buchstaben',desc:'Buchstabe und Laut verbinden.', need:'letters', grp:'play', n:12},
 };
-const TYPE_KINDS = new Set(['typeHear','typeSound','name','typeWord']);
+const TYPE_KINDS = new Set(['typeHear','typeSound','name','typeWord','typeSent']);
+const TEXT_KINDS = new Set(['typeWord','typeSent']);   // mehrere Buchstaben tippen und dann prüfen
+const TYPE_MAX = 60;
 const SELF_KINDS = new Set(['name','card']);          // aufdecken und selbst bewerten
-const WORD_KINDS = ['meaning','dictation','card','typeWord','build'];
-const AUDIO_KINDS = new Set(['hear','dictation','typeHear','typeWord']);
+const WORD_KINDS = ['meaning','dictation','card','typeWord','typeSent','build','gap'];
+const AUDIO_KINDS = new Set(['hear','dictation','typeHear','typeWord','typeSent']);
 // ABC-Quiz: zufällige Buchstaben (auch alle 33 – schon vor der ersten Station)
 const QUIZ_MODES = {
   typeHear:  {e:'🎧', t:'Hören & Tippen',   d:'Du hörst einen Buchstaben und tippst ihn.', kinds:['typeHear']},
@@ -822,6 +854,7 @@ function trainingPool(mode){
   const T = TRAININGS[mode];
   if(T.need === 'words') return unlockedWords();
   if(T.need === 'sentences') return unlockedWords().filter(canBuild);
+  if(T.need === 'gaps') return unlockedWords().filter(canGap);
   if(T.need === 'typewords') return unlockedWords().filter(w => !isPhrase(w));
   if(T.need === 'pairwords') return unlockedWords().filter(w => !isPhrase(w) && plainKey(w.syl).length <= 12);
   return T.grp === 'type' || mode === 'write' ? myLetters() : nonSign(myLetters());
@@ -830,7 +863,9 @@ function pickKind(t, kinds){
   let ks = kinds;
   if(!Speech.voice && ks.length > 1){ const f = ks.filter(k => !AUDIO_KINDS.has(k)); if(f.length) ks = f; }
   if(t.type === 'sign'){ const f = ks.filter(k => k !== 'hear' && k !== 'sound'); if(f.length) ks = f; }
-  if(t.syl && !canBuild(t)){ const f = ks.filter(k => k !== 'build'); if(f.length) ks = f; }   // Satzbau erst ab drei Wörtern
+  if(t.syl && isFresh(t)){ const f = ks.filter(k => k === 'card' || k === 'meaning'); if(f.length) ks = f; }   // Neues erst kennenlernen
+  if(t.syl && !canBuild(t)){ const f = ks.filter(k => k !== 'build' && k !== 'typeSent'); if(f.length) ks = f; }   // erst ab drei Wörtern
+  if(t.syl && !canGap(t)){ const f = ks.filter(k => k !== 'gap'); if(f.length) ks = f; }
   if(t.syl && isPhrase(t)){ const f = ks.filter(k => k !== 'typeWord'); if(f.length) ks = f; }   // Sätze nicht tippen
   return ks[Math.floor(Math.random() * ks.length)];
 }
@@ -838,15 +873,19 @@ function makeQ(kind, t, pool){
   if(kind === 'hear' || kind === 'sound') return qLetter(kind, t, nonSign(pool));
   if(kind === 'meaning' || kind === 'dictation') return qWord(kind, t, pool);
   if(kind === 'build') return buildQ(t, pool);
+  if(kind === 'gap') return {kind, t, opts:shuffle(t.luecke), answered:null};
   const r = Math.random();
   if(kind === 'card') return {kind, t, answered:null, open:false, form: r < .35 ? 'de' : 'ru'};
   return {kind, t, answered:null, typed:'', open:false,
     keys: new Set(pool.map(x => x.low).filter(Boolean)),
     form: kind === 'name' ? (r < .3 ? 'hand' : r < .65 ? 'low' : 'up') : null};
 }
-const isRight = q => q.opts ? q.opts[q.answered] === q.t : q.answered === true;
+const rightOpt = q => q.kind === 'gap' ? q.t.luecke[0] : q.t;   // die richtige unter den Antworten
+const isRight = q => q.opts ? q.opts[q.answered] === rightOpt(q) : q.answered === true;
 function qSpeakText(q){ return q.t.syl || q.t.name; }
 const wordTarget = w => noStress(joinSyl(w.syl)).toLowerCase().replace(/[^а-яё]/g, '');
+const sentTarget = w => sentenceWords(w.syl).join(' ').toLowerCase();
+const typeTarget = q => q.kind === 'typeSent' ? sentTarget(q.t) : wordTarget(q.t);
 const normWord = s => s.toLowerCase().replace(/ё/g, 'е').replace(/[^а-я]/g, '');
 function speakBtns(big){
   return `${big ? `<button class="bigspeak" data-act="qSay" aria-label="Nochmal anhören">🔊</button>` : `<button class="round" data-act="qSay" aria-label="Anhören">🔊</button>`}
@@ -869,6 +908,7 @@ function cardQHTML(q){
 function qHTML(q){
   if(q.kind === 'card') return cardQHTML(q);
   if(q.kind === 'build') return buildQHTML(q);
+  if(q.kind === 'gap') return gapHTML(q);
   if(TYPE_KINDS.has(q.kind)) return typeQHTML(q);
   const a = q.answered, done = a !== null, isL = !!q.t.up;
   let stage = '';
@@ -889,15 +929,34 @@ function qHTML(q){
     const detail = isL ? letterFact(t) : `${t.emoji} <b>${noStress(joinSyl(t.syl))}</b> [${t.laut}] = <b>${esc(t.de)}</b>`;
     fb = `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Knapp daneben'}</div>${detail}</div>`;
   }
-  return `${stage}<div class="opts ${q.kind === 'hear' || q.kind === 'dictation' ? 'two' : ''}">${opts}</div>${fb}`;
+  // Kurze russische Wörter passen zu zweit nebeneinander, lange Wörter und Sätze brauchen die ganze Breite
+  const two = q.kind === 'hear' || (q.kind === 'dictation' && q.opts.every(o => noStress(joinSyl(o.syl)).length <= 7));
+  return `${stage}<div class="opts ${two ? 'two' : ''}">${opts}</div>${fb}`;
+}
+/* Lückentext: Ein Wort im Satz fehlt, zur Wahl stehen drei Formen davon.
+   Die Betonung zeigen wir erst in der Lösung, und vorgelesen wird auch erst dann. */
+const canGap = w => !!w.luecke;
+function gapHTML(q){
+  const t = q.t, done = q.answered !== null, ok = done && isRight(q), right = t.luecke[0];
+  const parts = noStress(joinSyl(t.syl)).split(' ').map(tok => {
+    const word = tok.replace(/[^а-яё-]/gi, '');
+    return word !== right ? colorize(tok) : `<span class="gap-slot${done ? (ok ? ' ok' : ' no') : ''}">${done ? esc(right) : '<span class="sr">Lücke</span>'}</span>${esc(tok.slice(tok.indexOf(word) + word.length))}`;
+  }).join(' ');
+  const opts = q.opts.map((o, k) => `<button class="opt ru${!done ? '' : o === right ? ' right' : k === q.answered ? ' wrong' : ' dim'}" lang="ru" data-act="qAns" data-k="${k}" ${done ? 'disabled' : ''}>${esc(o)}</button>`).join('');
+  return `<div class="q-prompt">Welche Form passt in die Lücke?</div>
+    <div class="q-stage"><div class="b-de"><span aria-hidden="true">${t.emoji}</span> ${esc(t.de)}</div><div class="gap-line" lang="ru">${parts}</div></div>
+    <div class="opts">${opts}</div>
+    ${done ? `<div class="fb ${ok ? 'ok' : 'no'}" data-hlroot><div class="h">${ok ? 'Richtig! ⭐ +1' : 'Knapp daneben'}</div>
+      <div class="b-sol">${arcs(t.syl)}</div>[${t.laut}]${t.note ? `<br><small>💡 ${t.note}</small>` : ''}
+      <div class="row">${speakBtns(false)}</div></div>` : ''}`;
 }
 function letterFact(t){ return `<b class="t-${t.type}">${t.up}${t.low}</b> heißt „${t.name}“ und klingt wie <b>[${t.sound}]</b> – ${t.hint}.`; }
 function typedInner(q){
-  return `${q.typed ? colorize(q.typed) : `<span class="ph">${q.kind === 'typeWord' ? 'Tippe das Wort …' : 'Tippe den Buchstaben …'}</span>`}<span class="caret"></span>`;
+  return `${q.typed ? colorize(q.typed) : `<span class="ph">${q.kind === 'typeSent' ? 'Tippe den Satz …' : q.kind === 'typeWord' ? 'Tippe das Wort …' : 'Tippe den Buchstaben …'}</span>`}<span class="caret"></span>`;
 }
 // Tipp- und Benenn-Aufgaben
 function typeQHTML(q){
-  const t = q.t, done = q.answered !== null, ok = q.answered === true, isWord = q.kind === 'typeWord';
+  const t = q.t, done = q.answered !== null, ok = q.answered === true, isSent = q.kind === 'typeSent', isWord = TEXT_KINDS.has(q.kind);
   if(q.kind === 'name'){
     const g = q.form === 'hand' ? `<span class="form-tag">✍️ Schreibschrift</span><div class="q-glyph hand t-${t.type}">${t.up}${t.low}</div>`
       : `<div class="q-glyph t-${t.type}">${q.form === 'low' ? t.low : t.up}</div>`;
@@ -910,12 +969,12 @@ function typeQHTML(q){
   let stage = '';
   if(q.kind === 'typeHear')  stage = `<div class="q-prompt">Welchen Buchstaben hörst du? Tippe ihn!</div><div class="q-stage"><div class="row" style="align-items:center">${speakBtns(true)}</div></div>`;
   if(q.kind === 'typeSound') stage = `<div class="q-prompt">Welcher Buchstabe klingt so? Tippe ihn!</div><div class="q-stage"><div class="q-sound">[${t.sound}]</div><div class="q-hint">${t.hint}</div></div>`;
-  if(isWord)                 stage = `<div class="q-prompt">Schreib das Wort, das du hörst</div><div class="q-stage"><div class="row" style="align-items:center">${speakBtns(true)}</div><div class="q-hint">${t.emoji} ${esc(t.de)}</div></div>`;
-  const box = done ? `<div class="typed${isWord ? ' word' : ''} ${ok ? 'ok' : 'no'}">${q.typed ? esc(q.typed) : '–'}</div>`
-                   : `<div class="typed${isWord ? ' word' : ''}" id="typedBox">${typedInner(q)}</div>`;
+  if(isWord)                 stage = `<div class="q-prompt">Schreib ${isSent ? 'den Satz, den' : 'das Wort, das'} du hörst</div><div class="q-stage${isSent ? ' tight' : ''}"><div class="row" style="align-items:center">${speakBtns(true)}</div><div class="q-hint">${t.emoji} ${esc(t.de)}</div></div>`;
+  const box = done ? `<div class="typed${isWord ? ' word' : ''}${isSent ? ' sent' : ''} ${ok ? 'ok' : 'no'}">${q.typed ? esc(q.typed) : '–'}</div>`
+                   : `<div class="typed${isWord ? ' word' : ''}${isSent ? ' sent' : ''}" id="typedBox">${typedInner(q)}</div>`;
   let fb = '';
   if(done && isWord){
-    const target = wordTarget(t);
+    const target = typeTarget(q);
     fb = `<div class="fb ${ok ? 'ok' : 'no'}"><div class="h">${ok ? 'Richtig geschrieben! ⭐ +1' : 'Fast! So schreibt man es:'}</div>
       <div class="diff">${ok ? colorize(target) : diffHTML(q.typed, target)}</div>
       ${t.emoji} [${t.laut}] = <b>${esc(t.de)}</b>${q.yoNote ? '<br><small>💡 Eigentlich steht hier ё – im Alltag schreiben Russen oft е. Zählt trotzdem!</small>' : ''}</div>`;
@@ -930,7 +989,7 @@ function typeQHTML(q){
 }
 // Russische Bildschirm-Tastatur (ЙЦУКЕН)
 function kbdHTML(q){
-  const done = q.answered !== null, isWord = q.kind === 'typeWord', dimOn = !isWord && q.keys.size < 33;
+  const done = q.answered !== null, isWord = TEXT_KINDS.has(q.kind), dimOn = !isWord && q.keys.size < 33;
   const rows = KBD_ROWS.map(r => `<div class="krow">${[...r].map(c => {
     let cls = `kkey t-${TYPE_OF[c]}`;
     if(!done && dimOn && !q.keys.has(c)) cls += ' dim';
@@ -938,7 +997,7 @@ function kbdHTML(q){
     else if(done && c === q.typed) cls += ' bad';
     return `<button class="${cls}" data-act="key" data-c="${c}" ${done ? 'disabled' : ''}>${c}</button>`;
   }).join('')}</div>`).join('');
-  const extra = isWord && !done ? `<div class="krow"><button class="kkey wide" data-act="keyBack" aria-label="Letzten Buchstaben löschen">⌫ Löschen</button></div>` : '';
+  const extra = isWord && !done ? `<div class="krow">${q.kind === 'typeSent' ? '<button class="kkey wide space" data-act="key" data-c=" " aria-label="Leerzeichen">Leertaste</button>' : ''}<button class="kkey wide" data-act="keyBack" aria-label="Letzten Buchstaben löschen">⌫ Löschen</button></div>` : '';
   const note = done ? `<div class="kbd-note">Grün = hier liegt <b>${q.t.low}</b> auf der russischen Tastatur</div>`
     : dimOn ? `<div class="kbd-note">Kräftige Tasten = Buchstaben aus deiner Auswahl</div>` : '';
   return `<div class="kbd" role="group" aria-label="Russische Tastatur">${rows}${extra}</div>${note}`;
@@ -964,7 +1023,7 @@ function renderTraining(){
   const weak = weakLetters();
   const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
     <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
-      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' ? (knowsAbc() ? 'Beginne erst ein Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
+      <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : T.need === 'sentences' || T.need === 'gaps' ? (knowsAbc() ? 'Übe erst ein paar Sätze aus einem Thema unter „Wörter“.' : 'Kommt nach Station 7, wenn du alle Buchstaben kennst.') : 'Schaffe erst Station 1.')}</span>
       ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${T.n || TRAIN_N}</span>` : ''}
     </button>`; };
   const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
@@ -1080,6 +1139,7 @@ function startQuiz(){
 const reviewPool = () => { const mine = myLetters(); return mine.length >= 4 ? mine : LETTERS; };
 // Tägliche Wiederholung: fällige Buchstaben und fällige Wörter gemischt
 function startReview(){
+  dailyPortion();
   const dl = dueLetters().slice(0, 12), dw = dueWords().slice(0, 8);
   if(!dl.length && !dw.length){ toast('✅ Für heute ist alles wiederholt'); return; }
   startRound({mode:'review', title:'Wiederholung', again:startReview,
@@ -1097,14 +1157,22 @@ function startFavs(){
 // Thema beginnen: ab jetzt gehören seine Einträge zu Training und Wiederholung
 function beginTheme(T){
   if(S.themes[T.id]) return;
-  S.themes[T.id] = dayNum(); save(); seedWords();
+  S.themes[T.id] = dayNum(); save(); addPortion(T);
 }
-function startTheme(id, build){
+// „5 neue dazunehmen“: für alle, die schneller vorankommen wollen
+function moreWords(id){
+  const T = THEMES.find(x => x.id === id); if(!T || !S.themes[id]) return;
+  const n = addPortion(T); if(!n) return;
+  startRound({mode:'theme', title:T.title + ' · Neu', again:() => startTheme(id), items:asItems(T.words.filter(isFresh), WORD_KINDS, T.words)});
+}
+// kind: nur diese Übung, z. B. 'build' (Satzbau) oder 'gap' (Lückentext). Ohne kind: alles gemischt.
+function startTheme(id, kind){
   const T = THEMES.find(x => x.id === id); if(!T || !knowsAbc()) return;
   beginTheme(T);
-  const pool = build ? T.words.filter(canBuild) : T.words;
-  startRound({mode:'theme', title:T.title + (build ? ' · Satzbau' : ''), again:() => startTheme(id, build),
-    items:asItems(weightedOrder(pool, Math.min(TRAIN_N, pool.length)), build ? ['build'] : WORD_KINDS, T.words)});
+  const mine = T.words.filter(inTraining), pool = kind === 'build' ? mine.filter(canBuild) : kind === 'gap' ? mine.filter(canGap) : mine;
+  if(!pool.length){ toast('Dafür brauchst du erst einen Satz aus diesem Thema. Nimm ein paar neue dazu.', 3500); return; }
+  startRound({mode:'theme', title:T.title + (kind ? ' · ' + TRAININGS[kind].title : ''), again:() => startTheme(id, kind),
+    items:asItems(weightedOrder(pool, Math.min(TRAIN_N, pool.length * 2)), kind ? [kind] : WORD_KINDS, T.words)});
 }
 function startMissed(p){
   startRound({mode:p.mode, title:p.title.replace(/ · Fehler$/, '') + ' · Fehler', items:p.missed, again:p.again});
@@ -1464,7 +1532,7 @@ function renderFoot(){
       if(SELF_KINDS.has(q.kind)) h = !q.open ? `<button class="btn gold" data-act="qReveal">${q.kind === 'card' ? '🔄 Umdrehen' : '👀 Aufdecken'}</button>`
         : `<button class="btn red" data-act="qGrade" data-ok="0">✗ Noch nicht</button><button class="btn green" data-act="qGrade" data-ok="1">✓ Gewusst</button>`;
       else if(q.answered === null) h = TYPE_KINDS.has(q.kind)
-        ? `<button class="btn" data-act="qGiveUp">🤷 Weiß nicht</button>${q.kind === 'typeWord' ? '<button class="btn primary" data-act="qSubmit">✓ Prüfen</button>' : ''}`
+        ? `<button class="btn" data-act="qGiveUp">🤷 Weiß nicht</button>${TEXT_KINDS.has(q.kind) ? '<button class="btn primary" data-act="qSubmit">✓ Prüfen</button>' : ''}`
         : q.kind === 'build' ? `<button class="btn" data-act="bClear" ${q.placed.length ? '' : 'disabled'}>Leeren</button><button class="btn primary" data-act="bCheck" ${q.placed.length ? '' : 'disabled'}>✓ Prüfen</button>`
         : `<button class="btn" disabled>Wähle eine Antwort</button>`;
       else h = `<button class="btn ${isRight(q) ? 'green' : 'primary'}" data-act="pNext">Weiter ➜</button>`;
@@ -1490,7 +1558,7 @@ function autoSpeak(){
   const st = P.steps[P.at];
   if(st.type === 'letter') Speech.speak(st.l.name, false, document.querySelector('#pBody .round'));
   if(st.type === 'write' && st.c === 'up') Speech.speak(st.l.name, false, null, true);
-  if(st.type === 'q' && !['sound','typeSound','name','card','build'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
+  if(st.type === 'q' && !['sound','typeSound','name','card','build','gap'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
 }
 function pNext(){
   if(!P) return;
@@ -1574,24 +1642,27 @@ function refreshQ(){
 }
 function answer(k){
   const q = curQ(); if(!q || !q.opts || q.answered !== null) return;
-  q.answered = k; settle(q, q.opts[k] === q.t); refreshQ();
+  q.answered = k; settle(q, isRight(q)); refreshQ();
 }
 function typeKey(c){
-  const q = curQ(); if(!q || !TYPE_KINDS.has(q.kind) || q.kind === 'name' || q.answered !== null || !TYPE_OF[c]) return;
-  if(q.kind === 'typeWord'){ if(q.typed.length < 30){ q.typed += c; const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); } return; }
+  const q = curQ(); if(!q || !TYPE_KINDS.has(q.kind) || q.kind === 'name' || q.answered !== null || (c !== ' ' && !TYPE_OF[c])) return;
+  if(c === ' ' && (q.kind !== 'typeSent' || !q.typed || q.typed.endsWith(' '))) return;   // kein Leerzeichen am Anfang und keine doppelten
+  if(TEXT_KINDS.has(q.kind)){ if(q.typed.length < TYPE_MAX){ q.typed += c; const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); } return; }
   q.typed = c; q.answered = c === q.t.low;
   settle(q, q.answered); refreshQ();
   if(q.answered){ const at = P.at; P.timer = setTimeout(() => { if(P && P.at === at) pNext(); }, 1000); }
 }
 function typeBack(){
-  const q = curQ(); if(!q || q.kind !== 'typeWord' || q.answered !== null) return;
+  const q = curQ(); if(!q || !TEXT_KINDS.has(q.kind) || q.answered !== null) return;
   q.typed = q.typed.slice(0, -1); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q);
 }
 function submitWord(){
-  const q = curQ(); if(!q || q.kind !== 'typeWord' || q.answered !== null) return;
-  if(!q.typed){ toast('Tippe erst das Wort ✍️'); return; }
-  const target = wordTarget(q.t), ok = normWord(q.typed) === normWord(target);
-  q.yoNote = ok && q.typed !== target && target.includes('ё');
+  const q = curQ(); if(!q || !TEXT_KINDS.has(q.kind) || q.answered !== null) return;
+  if(!q.typed.trim()){ toast(q.kind === 'typeSent' ? 'Tippe erst den Satz ✍️' : 'Tippe erst das Wort ✍️'); return; }
+  q.typed = q.typed.trim();
+  // normWord lässt nur Buchstaben übrig: Leerzeichen und Bindestriche zählen nicht als Fehler
+  const target = typeTarget(q), ok = normWord(q.typed) === normWord(target);
+  q.yoNote = ok && target.includes('ё') && !q.typed.includes('ё');
   q.answered = ok; settle(q, ok); refreshQ();
 }
 function giveUp(){ const q = curQ(); if(!q || q.answered !== null || !TYPE_KINDS.has(q.kind)) return; q.answered = false; settle(q, false); refreshQ(); }
@@ -1609,7 +1680,7 @@ function syncTypeIn(){
   const need = !!P && S.kbd === 'system' && !!q && TYPE_KINDS.has(q.kind) && q.kind !== 'name';
   box.hidden = !need;
   if(!need){ if(document.activeElement === inp) inp.blur(); return; }
-  inp.placeholder = q.kind === 'typeWord' ? 'Wort auf Russisch tippen …' : 'Buchstaben auf Russisch tippen …';
+  inp.placeholder = q.kind === 'typeSent' ? 'Satz auf Russisch tippen …' : q.kind === 'typeWord' ? 'Wort auf Russisch tippen …' : 'Buchstaben auf Russisch tippen …';
   if(inp._q !== q){ inp._q = q; inp.value = ''; }
   if(q.answered === null){ try{ inp.focus({preventScroll:true}); }catch(e){} }
 }
@@ -1738,8 +1809,8 @@ document.addEventListener('click', e => {
     case 'setKbd': S.kbd = d.v; save(); d.from === 'quiz' ? openQuiz(true) : openSettings(true); break;
     case 'setTheme': S.theme = d.v; save(); applyTheme(); openSettings(true); break;
     case 'pMissed': { const p = P; closePlayer(); startMissed(p); break; }
-    case 'theme': startTheme(d.id, false); break;
-    case 'themeBuild': startTheme(d.id, true); break;
+    case 'theme': startTheme(d.id, d.kind); break;
+    case 'moreWords': moreWords(d.id); break;
     case 'bPick': buildMove(+d.k, 'bank'); break;
     case 'bBack': buildMove(+d.k, 'line'); break;
     case 'bClear': { const q = curQ(); if(q && q.answered === null){ q.placed = []; refreshQ(); } break; }
@@ -1783,10 +1854,11 @@ document.addEventListener('keydown', e => {
   const q = curQ(), inInput = e.target.matches && e.target.matches('input, textarea');
   if(q){
     const typing = TYPE_KINDS.has(q.kind) && q.kind !== 'name' && q.answered === null;
-    if(typing && inInput){ if(e.key === 'Enter'){ e.preventDefault(); if(q.kind === 'typeWord') submitWord(); } return; }
+    if(typing && inInput){ if(e.key === 'Enter'){ e.preventDefault(); if(TEXT_KINDS.has(q.kind)) submitWord(); } return; }
     if(typing){
       if(e.key === 'Backspace'){ e.preventDefault(); typeBack(); return; }
-      if(e.key === 'Enter'){ e.preventDefault(); if(q.kind === 'typeWord') submitWord(); return; }
+      if(e.key === 'Enter'){ e.preventDefault(); if(TEXT_KINDS.has(q.kind)) submitWord(); return; }
+      if(e.key === ' '){ if(q.kind === 'typeSent'){ e.preventDefault(); typeKey(' '); } return; }
       // Russische Taste direkt – oder deutsche Taste an derselben Stelle (ЙЦУКЕН)
       let c = e.key && e.key.length === 1 ? e.key.toLowerCase() : '';
       if(!TYPE_OF[c]) c = CODE_MAP[e.code] || '';
@@ -1816,9 +1888,9 @@ document.addEventListener('keydown', e => {
 document.addEventListener('input', e => {
   if(e.target.id !== 'typeIn' || !P) return;
   const q = curQ(); if(!q || q.answered !== null) return;
-  const v = e.target.value.toLowerCase(), cyr = [...v].filter(ch => TYPE_OF[ch]).join('');
-  if(v && !cyr){ toast('🌐 Bitte auf die russische Tastatur umschalten'); e.target.value = ''; return; }
-  if(q.kind === 'typeWord'){ q.typed = cyr.slice(0, 30); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); }
+  const v = e.target.value.toLowerCase(), cyr = [...v].filter(ch => TYPE_OF[ch] || (ch === ' ' && q.kind === 'typeSent')).join('');
+  if(v.trim() && !cyr.trim()){ toast('🌐 Bitte auf die russische Tastatur umschalten'); e.target.value = ''; return; }
+  if(TEXT_KINDS.has(q.kind)){ q.typed = cyr.slice(0, TYPE_MAX); const b = $('#typedBox'); if(b) b.innerHTML = typedInner(q); }
   else if(cyr) typeKey(cyr.slice(-1));
 });
 
@@ -1836,6 +1908,7 @@ applyTheme();
 updateHeader();
 Speech.init();
 seedWords();          // freigeschaltete Wörter in die Lernkartei legen (auch für ältere Spielstände)
+dailyPortion();       // neue Einträge aus begonnenen Themen, höchstens einmal am Tag
 checkBadges(true);    // schon verdiente Abzeichen still nachtragen
 setTab(S.tab, true);
 syncBack();            // nach einem Neuladen mitten in einer Lektion den übrigen Verlaufs-Eintrag entfernen

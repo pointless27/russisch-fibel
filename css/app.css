@@ -328,8 +328,11 @@ html[data-theme="dark"] .hero,html[data-theme="dark"] .intro-hero{box-shadow:ins
 .bigspeak{width:112px;height:112px;border-radius:50%;background:var(--blue);color:#fff;font-size:46px;display:grid;place-items:center;box-shadow:0 6px 0 #1a4fb6}
 .q-glyph{font-family:var(--display);font-size:96px;font-weight:800;line-height:1}
 .q-word{font-size:42px;line-height:1.2;text-align:center}
+.q-word .arcs{justify-content:center}
+.q-word .aw,.decode-word .aw,.b-sol .aw{flex-wrap:wrap}   /* wie in der Wortliste: lange Wörter brechen an einer Silbe um */
+@media (max-width:400px){.q-word{font-size:36px}.decode-word{font-size:40px}}
 .opts{display:grid;gap:10px}
-.opts.two{grid-template-columns:1fr 1fr}
+.opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .opt{min-height:62px;padding:10px 14px;border-radius:18px;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px;font-weight:900;font-size:18px;line-height:1.25}
 .opt.glyph{min-height:96px;font-family:var(--display);font-size:38px;font-weight:700}
 .opt.ru{font-size:26px}
@@ -499,6 +502,14 @@ input[type="search"].name-in{margin-top:12px;font-size:16px;-webkit-appearance:n
 .b-bank{margin-top:20px}
 .wtile{min-height:54px;padding:8px 15px;border-radius:16px;background:var(--surface);border:2px solid var(--line);border-bottom-width:5px;font-weight:900;font-size:22px;line-height:1.2}
 .wtile.gap{color:transparent;background:var(--locked);border-style:dashed;border-bottom-width:2px;user-select:none}
+.gap-line{font-size:26px;font-weight:900;line-height:1.6;text-align:center;text-wrap:balance}
+.gap-slot{display:inline-block;min-width:92px;padding:0 10px;border-radius:10px;border:2px dashed var(--blue-line);line-height:1.35;vertical-align:baseline}
+.gap-slot:not(.ok,.no)::after{content:"\00a0"}
+.gap-slot.ok{border:2px solid var(--green);background:var(--green-soft);color:var(--green-ink)}
+.gap-slot.no{border:2px solid var(--gold-line)}
+.typed.sent{display:block;text-align:center;padding:14px;font-size:22px;line-height:1.5;white-space:pre-wrap;letter-spacing:0;word-break:normal;overflow-wrap:break-word}
+.q-stage.tight .bigspeak{width:64px;height:64px;font-size:28px}
+.kkey.space{flex:1;max-width:240px}
 .b-sol{font-size:24px;margin-bottom:2px}
 
 /* ---------- Schreiben üben ---------- */

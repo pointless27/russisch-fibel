@@ -1,0 +1,12 @@
+{
+  "name": "russisch-fibel",
+  "private": true,
+  "description": "Nur für die Tests nötig. Die App selbst braucht nichts davon.",
+  "scripts": {
+    "test": "node --test tests/daten.test.js tests/app.test.js",
+    "test:daten": "node --test tests/daten.test.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
