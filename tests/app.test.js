@@ -124,6 +124,7 @@ test('Grammatik-Reise: erst nach dem Alphabet, geschaffte Station öffnet die n�
   assert.equal(await page.evaluate(() => Object.keys(S.srs).length), 0, 'Grammatik-Sätze gehören nicht in die Lernkartei');
   await page.click('#pFoot [data-act="pClose"]');
   assert.deepEqual([await page.isEnabled('.st-card[data-i="1"]'), await page.isEnabled('.st-card[data-i="2"]')], [true, false]);
+  await page.waitForFunction(() => !backArmed() && !backBusy);   // Schließen geht im Verlauf einen Schritt zurück, das würde das Neuladen abbrechen
   await page.reload();
   assert.equal(await page.evaluate(() => S.gram.geschlecht), 1);
 });
