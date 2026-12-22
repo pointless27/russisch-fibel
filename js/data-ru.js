@@ -169,8 +169,10 @@ const LESSONS = [
     fact:'Endstation am Pazifik! Du bist durch acht Stationen und sieben Zeitzonen gereist – und durch das ganze Alphabet.'},
 ];
 
-// Bonus-Wörter: werden freigeschaltet, wenn du alle 33 Buchstaben kennst
-const BONUS_WORDS = [
+// Bonus-Pakete: werden freigeschaltet, wenn du alle 33 Buchstaben kennst (Station 7 geschafft).
+// Neues Paket = einfach einen weiteren Block {title, emoji, words:[…]} anhängen.
+const BONUS_GROUPS = [
+  { title:'Bonus-Wörter', emoji:'⭐', words:[
   {syl:'мо-ло-ко́',laut:'ma-la-KO',de:'Milch',emoji:'🥛',note:'Unbetontes о klingt wie a.'},
   {syl:'ок-но́',laut:'ak-NO',de:'Fenster',emoji:'🪟'},
   {syl:'со-ба́-ка',laut:'ssa-BA-ka',de:'Hund',emoji:'🐕'},
@@ -183,7 +185,32 @@ const BONUS_WORDS = [
   {syl:'де́-воч-ка',laut:'DJE-watsch-ka',de:'Mädchen',emoji:'👧'},
   {syl:'хлеб',laut:'chljep',de:'Brot',emoji:'🍞',note:'Am Wortende klingt б wie p.'},
   {syl:'де́-ре-во',laut:'DJE-rje-wa',de:'Baum',emoji:'🌲'},
+  ]},
+  { title:'Zahlen 1–10', emoji:'🔢', words:[
+  {syl:'о-ди́н',laut:'a-DIN',de:'eins',emoji:'1️⃣'},
+  {syl:'два',laut:'dwa',de:'zwei',emoji:'2️⃣'},
+  {syl:'три',laut:'tri',de:'drei',emoji:'3️⃣'},
+  {syl:'че-ты́-ре',laut:'tschi-TY-rje',de:'vier',emoji:'4️⃣'},
+  {syl:'пять',laut:'pjatj',de:'fünf',emoji:'5️⃣'},
+  {syl:'шесть',laut:'schestj',de:'sechs',emoji:'6️⃣'},
+  {syl:'семь',laut:'ssjemj',de:'sieben',emoji:'7️⃣'},
+  {syl:'во́-семь',laut:'WO-ssjemj',de:'acht',emoji:'8️⃣'},
+  {syl:'де́-вять',laut:'DJE-wjatj',de:'neun',emoji:'9️⃣'},
+  {syl:'де́-сять',laut:'DJE-ssjatj',de:'zehn',emoji:'🔟'},
+  ]},
+  { title:'Unterwegs', emoji:'🧳', words:[
+  {syl:'да',laut:'da',de:'ja',emoji:'✅'},
+  {syl:'по-жа́-луй-ста',laut:'pa-SHA-lu-sta',de:'bitte',emoji:'🤲',note:'Das й hört man hier kaum.'},
+  {syl:'из-ви-ни́-те',laut:'is-wi-NI-tje',de:'Entschuldigung',emoji:'🙇'},
+  {syl:'по-ка́',laut:'pa-KA',de:'tschüss',emoji:'🖐️'},
+  {syl:'До́-бро-е у́т-ро!',laut:'DOB-ra-je UT-ra',de:'Guten Morgen!',emoji:'🌅'},
+  {syl:'До́-брый день!',laut:'DOB-ryj djenj',de:'Guten Tag!',emoji:'🌤️'},
+  {syl:'Я не по-ни-ма́-ю.',laut:'ja nje pa-ni-MA-ju',de:'Ich verstehe nicht.',emoji:'🤷'},
+  {syl:'Ско́ль-ко сто́-ит?',laut:'SKOLJ-ka STO-it',de:'Wie viel kostet das?',emoji:'💶'},
+  {syl:'Где ту-а-ле́т?',laut:'gdje tu-a-LJET',de:'Wo ist die Toilette?',emoji:'🚻'},
+  ]},
 ];
+const BONUS_WORDS = BONUS_GROUPS.flatMap(g => g.words);
 
 // Verwechslungsgefahr: ähnlich aussehende oder klingende Buchstaben
 const CONFUSE = {'Ш':['Щ'],'Щ':['Ш','Ц'],'Ц':['Щ'],'Е':['Ё','Э'],'Ё':['Е'],'Э':['Е','З'],'З':['Э'],'И':['Й','Ы'],'Й':['И'],

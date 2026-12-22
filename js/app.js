@@ -2,7 +2,8 @@
 /* =====================================================================
    AB HIER: APP-LOGIK
    ===================================================================== */
-const TEST_N = 6, TRAIN_N = 10, DAILY_GOAL = 10;
+const TEST_N = 6, TRAIN_N = 10;
+const GOALS = [5, 10, 20, 30];   // wählbare Tagesziele (Sterne pro Tag)
 const RATE_NORMAL = 0.9, RATE_SLOW = 0.5, RATE_SYL = 0.55;
 
 const $ = s => document.querySelector(s);
@@ -43,13 +44,20 @@ const stars3 = n => [1,2,3].map(k => `<span class="${k <= n ? '' : 'off'}">★</
 const STORE_KEY = 'ruFibel.v1';
 const freshState = () => ({learned:[], learnedWords:[], stars:0, best:{}, tab:'reise', bannerHidden:false,
   lessons:{}, streak:{count:0, last:''}, today:{date:'', stars:0}, sfx:true, name:'',
-  theme:'auto', kbd:'app', srs:{}, quiz:{mode:'typeHear', pool:'mine', len:10}});
+  theme:'auto', kbd:'app', srs:{}, quiz:{mode:'typeHear', pool:'mine', len:10},
+  // neu: Tagesziel, Sterne pro Tag (für das Wochen-Diagramm), Antwort-Statistik, Merkliste, Abzeichen, Schreib-Sterne
+  goal:10, days:{}, stats:{r:0, w:0}, favs:[], badges:{}, written:{}, goalDays:0, writeForm:'print'});
 let S = loadState();
 function loadState(){
   try{
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     const s = Object.assign(freshState(), raw || {});
-    ['best','lessons','srs'].forEach(k => { if(typeof s[k] !== 'object' || !s[k]) s[k] = {}; });
+    ['best','lessons','srs','days','badges','written'].forEach(k => { if(typeof s[k] !== 'object' || !s[k] || Array.isArray(s[k])) s[k] = {}; });
+    ['learned','learnedWords','favs'].forEach(k => { if(!Array.isArray(s[k])) s[k] = []; });
+    s.stats = Object.assign({r:0, w:0}, typeof s.stats === 'object' && s.stats ? s.stats : {});
+    s.streak = Object.assign({count:0, last:'', max:0}, typeof s.streak === 'object' && s.streak ? s.streak : {});
+    s.streak.max = Math.max(s.streak.max || 0, s.streak.count || 0);
+    if(!GOALS.includes(s.goal)) s.goal = 10;
     s.quiz = Object.assign(freshState().quiz, typeof s.quiz === 'object' && s.quiz ? s.quiz : {});
     return s;
   }catch(e){ return freshState(); }
@@ -64,14 +72,19 @@ function streakNow(){
 function addStars(n){
   S.stars = Math.max(0, S.stars + n);
   if(n > 0){
-    const t = dayStr(new Date());
+    const t = dayStr(new Date()), before = todayStars();
     if(S.today.date !== t) S.today = {date:t, stars:0};
     S.today.stars += n;
+    // Sterne pro Tag merken (Wochen-Diagramm im Profil); alles, was älter als 60 Tage ist, fliegt raus
+    const dn = dayNum(); S.days[dn] = (S.days[dn] || 0) + n;
+    Object.keys(S.days).forEach(k => { if(+k < dn - 60) delete S.days[k]; });
     if(S.streak.last !== t){
       const y = new Date(); y.setDate(y.getDate()-1);
       S.streak.count = S.streak.last === dayStr(y) ? S.streak.count + 1 : 1;
       S.streak.last = t;
     }
+    S.streak.max = Math.max(S.streak.max || 0, S.streak.count);
+    if(before < S.goal && S.today.stars >= S.goal){ S.goalDays = (S.goalDays || 0) + 1; toast('🎯 Tagesziel geschafft!', 3000); }
     const el = $('#stars'); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   }
   save(); updateHeader();
@@ -79,12 +92,13 @@ function addStars(n){
 function updateHeader(){ $('#starCount').textContent = S.stars; $('#streakCount').textContent = streakNow(); }
 
 /* ---------- Wiederholung mit Lernkartei (Spaced Repetition) ----------
-   Jeder Buchstabe liegt in einem Fach 0–5. Richtig → ein Fach höher (höchstens einmal pro Tag),
+   Jeder Buchstabe und jedes Wort liegt in einem Fach 0–5. Buchstaben stehen unter ihrem
+   Großbuchstaben ('Ж'), Wörter unter 'w:' + Wort ('w:мама') – siehe keyOf(). Richtig → ein Fach höher (höchstens einmal pro Tag),
    falsch → zwei Fächer zurück und sofort wieder fällig. Fach bestimmt den Abstand in Tagen. */
 const INTERVALS = [0, 1, 3, 7, 14, 30];
 const dayNum = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset()*60000) / 864e5);
+const keyOf = t => t.up || 'w:' + plainKey(t.syl);
 function srsRecord(up, ok){
-  if(!LETTER_BY[up]) return;
   const today = dayNum(), e = S.srs[up] || {b:0, d:today, u:0, r:0, w:0};
   if(ok){ e.r++; if(e.u !== today){ e.b = Math.min(5, e.b + 1); e.u = today; e.d = today + INTERVALS[e.b]; } }
   else { e.w++; e.b = Math.max(0, e.b - 2); e.d = today; e.u = 0; }
@@ -98,11 +112,20 @@ const myLetters = () => S.learned.map(up => LETTER_BY[up]).filter(Boolean);
 const dueLetters = () => myLetters().filter(l => isDue(l.up)).sort((a,b) => boxOf(a.up) - boxOf(b.up));
 const weakLetters = () => myLetters().filter(l => S.srs[l.up] && S.srs[l.up].w > 0 && S.srs[l.up].b <= 1)
   .sort((a,b) => S.srs[b.up].w - S.srs[a.up].w).slice(0, 8);
+// Wörter: nur was schon einen Lernkartei-Eintrag hat, kann fällig sein (siehe seedWords)
+const dueWords = () => unlockedWords().filter(w => { const e = S.srs[keyOf(w)]; return e && e.d <= dayNum(); })
+  .sort((a,b) => boxOf(keyOf(a)) - boxOf(keyOf(b)));
+// Freigeschaltete Wörter in die Lernkartei legen – gestaffelt, damit nicht alle am selben Tag fällig werden
+function seedWords(){
+  let n = 0;
+  unlockedWords().forEach(w => { const k = keyOf(w); if(!S.srs[k]){ S.srs[k] = {b:1, d:dayNum() + 1 + (n++ % 5), u:0, r:0, w:0}; } });
+  if(n) save();
+}
 const dots = n => [0,1,2].map(k => `<i class="${k < n ? 'on' : ''}"></i>`).join('');
 // Zufällige Reihenfolge, schwache & fällige Buchstaben kommen öfter dran, keine direkte Wiederholung.
 function weightedOrder(pool, n){
   const out = []; let bag = [];
-  const w = x => x.up ? 1 + (5 - boxOf(x.up)) * 0.7 + (isDue(x.up) ? 2 : 0) : 1;
+  const w = x => { const k = keyOf(x); return 1 + (5 - boxOf(k)) * 0.7 + (isDue(k) ? 2 : 0); };
   while(out.length < n && pool.length){
     if(!bag.length) bag = [...pool];
     const ws = bag.map(w); let r = Math.random() * ws.reduce((a,b) => a + b, 0), k = 0;
@@ -152,7 +175,9 @@ const Speech = {
   },
   // slow = langsam: Mehrsilbiges wird Silbe für Silbe gelesen, danach das ganze Wort langsam.
   // btn = angetippte Taste (pulsiert); Silbenbögen im selben [data-hlroot] leuchten mit.
-  speak(text, slow, btn){
+  // quiet = automatisches Vorlesen: ohne Stimme einfach still bleiben statt Hinweise zu zeigen
+  speak(text, slow, btn, quiet){
+    if(quiet && (!this.ok || !this.voice)) return;
     if(!this.ok){ toast('🔇 Dieser Browser kann nicht vorlesen', 3500); return; }
     if(IS_IOS && !this.hinted){ this.hinted = true; toast('🔈 Kein Ton? Stummschalter am iPhone aus & lauter stellen', 4500); }
     const root = btn && btn.closest('[data-hlroot]');
@@ -317,6 +342,7 @@ function openLetter(i){
   const srsLine = done ? `<div class="srs-line"><span>Sicherheit</span><span class="str">${dots(levelOf(l.up))}</span><span>· ${
     !e || inDays <= 0 ? '🔁 heute wiederholen' : inDays === 1 ? 'nächste Wiederholung morgen' : `nächste Wiederholung in ${inDays} Tagen`}</span></div>` : '';
   openSheet(letterCard(l) + srsLine + `
+    <button class="btn block" style="margin-top:12px" data-act="writeLetter" data-i="${i}">✍️ Schreiben üben${S.written[l.up] ? ` <span class="st-stars" style="font-size:16px">${stars3(S.written[l.up])}</span>` : ''}</button>
     <div class="sheet-nav">
       <button class="ibtn" data-act="letter" data-i="${i-1}" ${i === 0 ? 'disabled' : ''} aria-label="Vorheriger Buchstabe">‹</button>
       <button class="btn ${done ? '' : 'green'}" data-act="learnLetter" data-i="${i}">${done ? '✓ In der Sammlung' : '＋ Kann ich schon'}</button>
@@ -333,23 +359,30 @@ function toggleLetter(i){
 /* ---------- 1. Reise ---------- */
 function renderReise(){
   const cur = currentLesson(), nPassed = LESSONS.filter((L,i) => passed(i)).length;
-  const pct = Math.min(100, Math.round(todayStars() / DAILY_GOAL * 100));
+  const pct = Math.min(100, Math.round(todayStars() / S.goal * 100));
   const trackPct = (cur < 0 ? 1 : cur / (LESSONS.length - 1)) * 100;
   const L = cur >= 0 ? LESSONS[cur] : null;
   view.innerHTML = `
     <section class="hero">
       <div class="hero-top">
         <div><div class="hero-hi">Приве́т! 👋</div><div class="hero-t">Mit dem Zug durchs kyrillische Alphabet – von Moskau bis Wladiwostok.</div></div>
-        <div class="ring" style="--p:${pct}" title="Tagesziel"><div><b>${todayStars()}/${DAILY_GOAL}</b><small>⭐ heute</small></div></div>
+        <div class="ring" style="--p:${pct}" title="Tagesziel"><div><b>${todayStars()}/${S.goal}</b><small>⭐ heute</small></div></div>
       </div>
       <div class="hero-stats">
         <div><b>${S.learned.length}/33</b><span>Buchstaben</span></div>
         <div><b>${nPassed}/${LESSONS.length}</b><span>Stationen</span></div>
         <div><b>${streakNow()} 🔥</b><span>Tage am Stück</span></div>
       </div>
-      <div class="track"><div class="track-fill" style="width:${trackPct}%"></div><span class="track-train" style="left:${trackPct}%">🚂</span></div>
+      <div class="line" role="img" aria-label="${nPassed} von ${LESSONS.length} Stationen geschafft">
+        <div class="line-fill" style="width:${trackPct}%"></div>
+        ${LESSONS.map((L,i) => `<i class="${passed(i) ? 'done' : ''}" style="left:${i / (LESSONS.length - 1) * 100}%"></i>`).join('')}
+        <span class="track-train" style="left:${trackPct}%">🚂</span>
+      </div>
+      <div class="line-ends"><span>Москва</span><span>Владивосток</span></div>
+      <div class="hero-stub">
       ${L ? `<button class="btn cta" data-act="startLesson" data-i="${cur}">▶ ${nPassed ? 'Weiterfahren' : 'Reise starten'}: ${noStress(L.city)}</button>`
           : `<button class="btn cta" data-act="goTab" data-tab-go="training">🏆 Ziel erreicht – ab ins Training</button>`}
+      </div>
     </section>
     ${reviewCardHTML()}
     <h2 class="sec-h">Deine Route · Москва → Владивосток</h2>
@@ -381,9 +414,12 @@ function renderReise(){
 // Karte „Heute wiederholen“ (Reise & Training)
 function reviewCardHTML(){
   if(!S.learned.length) return '';
-  const due = dueLetters().length;
-  return due
-    ? `<button class="today" data-act="review"><span class="ic">🔁</span><div><b>${due} ${due === 1 ? 'Buchstabe' : 'Buchstaben'} wiederholen</b><span class="s">Heute fällig · dauert ca. ${Math.max(1, Math.round(Math.min(due, 12) / 4))} Min.</span></div><span class="go">Los ›</span></button>`
+  const dl = dueLetters().length, dw = dueWords().length, parts = [];
+  if(dl) parts.push(`${dl} ${dl === 1 ? 'Buchstabe' : 'Buchstaben'}`);
+  if(dw) parts.push(`${dw} ${dw === 1 ? 'Wort' : 'Wörter'}`);
+  const n = Math.min(dl, 12) + Math.min(dw, 8);
+  return parts.length
+    ? `<button class="today" data-act="review"><span class="ic">🔁</span><div><b>${parts.join(' und ')} wiederholen</b><span class="s">Heute fällig, dauert ca. ${Math.max(1, Math.round(n / 4))} Min.</span></div><span class="go">Los ›</span></button>`
     : `<button class="today ok" data-act="openQuiz"><span class="ic">✅</span><div><b>Wiederholung für heute erledigt</b><span class="s">Morgen sind die nächsten dran. Lust auf ein ABC-Quiz?</span></div><span class="go">🎲 ›</span></button>`;
 }
 function quizCardHTML(){
@@ -467,13 +503,16 @@ function translitName(input){
 }
 
 /* ---------- 3. Wörter ---------- */
+const wordsUI = {q:'', filter:'all'};   // Suchtext und Filter bleiben beim Tab-Wechsel erhalten
 function wordCard(w){
+  const k = plainKey(w.syl), fav = S.favs.includes(k), e = S.srs['w:' + k];
   return `<article class="wcard" data-hlroot>
-    <div class="w-emoji">${w.emoji}</div>
+    <div class="w-emoji">${w.emoji}
+      <button class="fav${fav ? ' on' : ''}" data-act="fav" data-k="${esc(k)}" aria-pressed="${fav}" aria-label="Auf die Merkliste">${fav ? '♥' : '♡'}</button></div>
     <div style="min-width:0">
       <button class="w-ru" data-act="say" data-text="${w.syl}">${arcs(w.syl)}</button>
       <div class="w-laut">[${w.laut}]</div>
-      <div class="w-de">${w.de}${w.intl ? '<span class="intl">kennst du!</span>' : ''}</div>
+      <div class="w-de">${esc(w.de)}${w.intl ? '<span class="intl">kennst du!</span>' : ''}${e ? `<span class="str" title="Sicherheit" aria-label="Sicherheit ${levelOf('w:' + k)} von 3">${dots(levelOf('w:' + k))}</span>` : ''}</div>
     </div>
     <div class="w-btns">
       <button class="ibtn" data-act="say" data-text="${w.syl}" aria-label="Normal anhören">🔊</button>
@@ -483,19 +522,166 @@ function wordCard(w){
 }
 function renderWords(){
   const total = unlockedWords().length;
-  const groups = LESSONS.map((L,i) => passed(i)
-    ? `<div class="wgroup-h"><span class="c">${L.city}</span><small>Station ${i+1} · ${L.words.length} Wörter</small></div><div class="wlist">${L.words.map(wordCard).join('')}</div>`
-    : `<div class="wgroup-h"><span class="c" style="color:#9aa3b5">${L.city}</span><small>Station ${i+1}</small></div>
-       <div class="locked-group"><span style="font-size:26px">🔒</span><span>${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'} warten – schaffe Station ${i+1} auf deiner Reise.</span></div>`).join('');
   view.innerHTML = `
     <section class="card">
-      <b>${total} Wörter freigeschaltet</b>
-      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede geschaffte Station schaltet neue Wörter frei. 🐢 liest Silbe für Silbe – die Bögen leuchten mit.</p>
+      <b>${total} ${total === 1 ? 'Wort' : 'Wörter'} freigeschaltet</b>
+      <p class="muted" style="margin:6px 0 0;font-size:15px;font-weight:700">Jede geschaffte Station schaltet neue Wörter frei. 🐢 liest Silbe für Silbe, die Bögen leuchten mit. Mit ♡ kommt ein Wort auf deine Merkliste.</p>
+      ${total ? `<input class="name-in" id="wordQ" type="search" placeholder="Suchen: Deutsch, Russisch oder Lautschrift" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Wörter durchsuchen">
+      <div class="seg" id="wordSeg" style="margin:10px 0 0"></div>` : ''}
     </section>
-    ${groups}
-    ${passed(6)
-      ? `<div class="wgroup-h"><span class="c">⭐ Bonus-Wörter</span><small>${BONUS_WORDS.length} Wörter</small></div><div class="wlist">${BONUS_WORDS.map(wordCard).join('')}</div>`
-      : `<div class="wgroup-h"><span class="c" style="color:#9aa3b5">⭐ Bonus-Wörter</span></div><div class="locked-group"><span style="font-size:26px">🎁</span><span>${BONUS_WORDS.length} Bonus-Wörter, sobald du alle 33 Buchstaben kennst.</span></div>`}`;
+    <div id="wordsOut"></div>`;
+  const inp = $('#wordQ');
+  if(inp){ inp.value = wordsUI.q; inp.addEventListener('input', () => { wordsUI.q = inp.value; renderWordList(); }); }
+  renderWordList();
+}
+// Nur die Liste neu zeichnen – so behält das Suchfeld beim Tippen den Fokus
+function renderWordList(){
+  const out = $('#wordsOut'); if(!out) return;
+  const seg = $('#wordSeg'), favN = favWords().length;
+  if(seg) seg.innerHTML = `<button class="${wordsUI.filter === 'all' ? 'sel' : ''}" data-act="wFilter" data-v="all" aria-pressed="${wordsUI.filter === 'all'}">Alle</button>
+    <button class="${wordsUI.filter === 'fav' ? 'sel' : ''}" data-act="wFilter" data-v="fav" aria-pressed="${wordsUI.filter === 'fav'}">♥ Merkliste (${favN})</button>`;
+  const q = wordsUI.q.trim().toLowerCase(), qFlat = q.replace(/[-\s]/g, '');
+  const hit = w => w.de.toLowerCase().includes(q) || plainKey(w.syl).includes(q) || w.laut.toLowerCase().replace(/[-\s]/g, '').includes(qFlat);
+  const empty = (ic, txt) => `<div class="locked-group" style="margin-top:14px"><span style="font-size:26px">${ic}</span><span>${txt}</span></div>`;
+  if(wordsUI.filter === 'fav' || q){
+    const base = wordsUI.filter === 'fav' ? favWords() : unlockedWords();
+    const list = q ? base.filter(hit) : base;
+    out.innerHTML = (wordsUI.filter === 'fav' && favN ? `<button class="btn primary block" style="margin-top:14px" data-act="favs">🎯 Merkliste üben</button>` : '')
+      + (list.length ? `<div class="wlist" style="margin-top:14px">${list.map(wordCard).join('')}</div>`
+        : q ? empty('🔍', `Kein freigeschaltetes Wort passt zu „${esc(wordsUI.q.trim())}“.`)
+        : empty('♡', 'Deine Merkliste ist leer. Tippe bei einem Wort auf ♡, um es hier zu sammeln.'));
+    return;
+  }
+  const groups = LESSONS.map((L,i) => passed(i)
+    ? `<div class="wgroup-h"><span class="c">${L.city}</span><small>Station ${i+1}, ${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'}</small></div><div class="wlist">${L.words.map(wordCard).join('')}</div>`
+    : `<div class="wgroup-h"><span class="c locked-c">${L.city}</span><small>Station ${i+1}</small></div>
+       <div class="locked-group"><span style="font-size:26px">🔒</span><span>${L.words.length} ${i === 7 ? 'Sätze' : 'Wörter'} warten. Schaffe Station ${i+1} auf deiner Reise.</span></div>`).join('');
+  const bonus = BONUS_GROUPS.map(g => passed(6)
+    ? `<div class="wgroup-h"><span class="c">${g.emoji} ${g.title}</span><small>${g.words.length} Einträge</small></div><div class="wlist">${g.words.map(wordCard).join('')}</div>`
+    : `<div class="wgroup-h"><span class="c locked-c">${g.emoji} ${g.title}</span></div><div class="locked-group"><span style="font-size:26px">🎁</span><span>${g.words.length} Einträge, sobald du alle 33 Buchstaben kennst (Station 7).</span></div>`).join('');
+  out.innerHTML = groups + bonus;
+}
+function toggleFav(k, btn){
+  const i = S.favs.indexOf(k);
+  if(i >= 0) S.favs.splice(i, 1); else S.favs.push(k);
+  save();
+  if(wordsUI.filter === 'fav'){ renderWordList(); return; }
+  const on = i < 0; btn.classList.toggle('on', on); btn.textContent = on ? '♥' : '♡'; btn.setAttribute('aria-pressed', on);
+  renderWordListSeg();
+}
+function renderWordListSeg(){ const b = document.querySelector('#wordSeg [data-v="fav"]'); if(b) b.textContent = `♥ Merkliste (${favWords().length})`; }
+
+/* ---------- 5. Profil: Statistik, Abzeichen, Tagesziel, Backup ---------- */
+// Jedes Abzeichen prüft sich selbst über ok(). Neues Abzeichen = eine Zeile mehr.
+const BADGES = [
+  {id:'start',   e:'🚉', t:'Abfahrt',            d:'Erste Station geschafft',            ok:() => passed(0)},
+  {id:'ural',    e:'⛰️', t:'Über den Ural',      d:'Station 5 (Jekaterinburg) geschafft', ok:() => passed(4)},
+  {id:'abc',     e:'🔤', t:'Alphabet komplett',  d:'Alle 33 Buchstaben gesammelt',       ok:() => S.learned.length >= 33},
+  {id:'finale',  e:'🌊', t:'Am Pazifik',         d:'Alle 8 Stationen geschafft',         ok:() => LESSONS.every((L,i) => passed(i))},
+  {id:'perfect', e:'🌟', t:'Volltreffer',        d:'Eine Station mit 3 Sternen',         ok:() => LESSONS.some((L,i) => S.lessons[i] >= 3)},
+  {id:'crown',   e:'👑', t:'Zar der Buchstaben', d:'Alle Stationen mit 3 Sternen',       ok:() => LESSONS.every((L,i) => S.lessons[i] >= 3)},
+  {id:'goal',    e:'🎯', t:'Ziel erreicht',      d:'Tagesziel zum ersten Mal geschafft', ok:() => S.goalDays >= 1},
+  {id:'s3',      e:'🔥', t:'Drei am Stück',      d:'3 Tage in Folge gelernt',            ok:() => S.streak.max >= 3},
+  {id:'s7',      e:'📅', t:'Eine ganze Woche',   d:'7 Tage in Folge gelernt',            ok:() => S.streak.max >= 7},
+  {id:'s30',     e:'🏔️', t:'Ein ganzer Monat',   d:'30 Tage in Folge gelernt',           ok:() => S.streak.max >= 30},
+  {id:'st100',   e:'⭐', t:'Sternensammler',     d:'100 Sterne gesammelt',               ok:() => S.stars >= 100},
+  {id:'st500',   e:'💫', t:'Sternenhimmel',      d:'500 Sterne gesammelt',               ok:() => S.stars >= 500},
+  {id:'write10', e:'✍️', t:'Schönschrift',       d:'10 Buchstaben nachgezeichnet',       ok:() => Object.keys(S.written).length >= 10},
+  {id:'sure10',  e:'🧠', t:'Sitzt fest',         d:'10 Buchstaben mit voller Sicherheit', ok:() => S.learned.filter(up => levelOf(up) === 3).length >= 10},
+];
+function checkBadges(silent){
+  const got = BADGES.filter(b => !S.badges[b.id] && b.ok());
+  if(!got.length) return;
+  got.forEach(b => S.badges[b.id] = dayNum()); save();
+  if(!silent) toast(`🏅 Neues Abzeichen: ${got.map(b => b.t).join(', ')}`, 3500);
+}
+function renderProfil(){
+  const tot = S.stats.r + S.stats.w, today = dayNum(), nPassed = LESSONS.filter((L,i) => passed(i)).length;
+  const ruName = translitName(S.name || ''), cur = currentLesson();
+  // dayNum zählt lokale Tage; als UTC-Datum gelesen ergibt das den richtigen Wochentag
+  const week = [...Array(7)].map((_, i) => { const dn = today - 6 + i; return {dn, n:S.days[dn] || 0, wd:['So','Mo','Di','Mi','Do','Fr','Sa'][new Date(dn * 864e5).getUTCDay()]}; });
+  const top = Math.max(S.goal, ...week.map(d => d.n)), weekSum = week.reduce((a, d) => a + d.n, 0);
+  const words = unlockedWords(), sureW = words.filter(w => levelOf(keyOf(w)) === 3).length;
+  const stat = (v, l) => `<div class="pstat"><b>${v}</b><span>${l}</span></div>`;
+  const earned = BADGES.filter(b => S.badges[b.id]).length;
+  view.innerHTML = `
+    <section class="card pf-head">
+      <span class="pf-ava" aria-hidden="true">${ruName ? esc(ruName[0]) : 'Я'}</span>
+      <div style="min-width:0">
+        <div class="pf-name">${ruName ? esc(ruName) : 'Dein Profil'}</div>
+        <div class="small muted">${cur < 0 ? 'Angekommen in Wladiwostok – die ganze Strecke geschafft!' : nPassed ? `Unterwegs nach ${LESSONS[cur].cityDe}, Station ${cur + 1} von ${LESSONS.length}` : 'Die Reise beginnt in Moskau.'}</div>
+        ${ruName ? '' : `<button class="link" style="font-size:14px" data-act="goTab" data-tab-go="abc">Namen auf Kyrillisch eintragen</button>`}
+      </div>
+    </section>
+    <div class="pstats">
+      ${stat(`⭐ ${S.stars}`, 'Sterne gesamt')}
+      ${stat(`🔥 ${streakNow()}`, `Tage am Stück (Rekord ${S.streak.max})`)}
+      ${stat(tot ? Math.round(S.stats.r / tot * 100) + ' %' : '–', tot ? `Trefferquote bei ${tot} Antworten` : 'Trefferquote')}
+      ${stat(`${S.learned.length}/33`, 'Buchstaben gesammelt')}
+      ${stat(`${sureW}/${words.length}`, 'Wörter sitzen sicher')}
+      ${stat(`${Object.keys(S.written).length}/33`, 'Buchstaben geschrieben')}
+    </div>
+    <h2 class="sec-h">Deine Woche</h2>
+    <section class="card">
+      <div class="small muted">${weekSum} Sterne in den letzten 7 Tagen. Die Linie zeigt dein Tagesziel.</div>
+      <ol class="week" style="--goal:${S.goal / top}" aria-label="Sterne pro Tag in den letzten 7 Tagen">
+        ${week.map(d => `<li class="${d.n >= S.goal ? 'hit' : ''}${d.dn === today ? ' now' : ''}"><span class="v">${d.n || ''}</span><i style="--h:${d.n / top}"></i><span class="d">${d.wd}</span><span class="sr">${d.n} Sterne</span></li>`).join('')}
+      </ol>
+      <div class="lbl" style="margin-top:14px">Tagesziel: Sterne pro Tag</div>
+      <div class="seg">${GOALS.map(g => `<button class="${S.goal === g ? 'sel' : ''}" data-act="setGoal" data-v="${g}" aria-pressed="${S.goal === g}">${g}</button>`).join('')}</div>
+    </section>
+    <h2 class="sec-h">Abzeichen <small class="muted" style="font-family:var(--font);font-size:14px">${earned} von ${BADGES.length}</small></h2>
+    <div class="badges">
+      ${BADGES.map(b => { const has = !!S.badges[b.id]; return `<div class="bdg${has ? ' has' : ''}"><span class="be" aria-hidden="true">${has ? b.e : '🔒'}</span><b>${b.t}</b><span>${b.d}</span></div>`; }).join('')}
+    </div>
+    <h2 class="sec-h">Backup</h2>
+    <section class="card">
+      <p style="font-size:15px;font-weight:700" class="muted">Dein Fortschritt liegt nur in diesem Browser. Sichere ihn als Datei, bevor du das Handy wechselst oder Browserdaten löschst.</p>
+      <div class="row"><button class="btn" data-act="export">💾 Sichern</button><button class="btn" data-act="import">📂 Einspielen</button></div>
+    </section>
+    <button class="btn block" style="margin-top:14px" data-act="settings">⚙️ Einstellungen</button>`;
+}
+function exportBackup(){
+  const d = new Date(), name = `russisch-fibel-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+  const blob = new Blob([JSON.stringify({app:'russisch-fibel', version:1, saved:d.toISOString(), state:S}, null, 1)], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('💾 Backup-Datei gespeichert');
+}
+async function importBackup(file){
+  let o;
+  try{ o = JSON.parse(await file.text()); if(!o || o.app !== 'russisch-fibel' || typeof o.state !== 'object' || !o.state) throw 0; }
+  catch(e){ toast('Diese Datei ist kein Fibel-Backup', 3500); return; }
+  const when = o.saved ? new Date(o.saved).toLocaleDateString('de-DE') : 'unbekanntem Datum';
+  const n = Array.isArray(o.state.learned) ? o.state.learned.length : 0;
+  if(!await ask({title:'Backup einspielen?', text:`Der Fortschritt auf diesem Gerät wird ersetzt durch das Backup vom ${when} (${+o.state.stars || 0} Sterne, ${n} Buchstaben).`, yes:'Einspielen', no:'Abbrechen'})) return;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(o.state)); }catch(e){}
+  S = loadState(); S.tab = 'profil'; save(); applyTheme(); updateHeader(); seedWords(); checkBadges(true);
+  setTab('profil', true); toast('✅ Backup eingespielt');
+}
+
+/* ---------- Eigene Rückfrage statt des grauen Browser-Fensters ----------
+   ask({...}) liefert ein Promise: true = bestätigt, false = abgelehnt oder weggeklickt.
+   Das <dialog>-Element bringt Fokus-Falle, Esc und Hintergrund-Sperre schon mit. */
+function ask(o){
+  const d = $('#ask');
+  if(!d || !d.showModal) return Promise.resolve(confirm(o.title + '\n\n' + (o.text || '')));
+  $('#askTitle').textContent = o.title; $('#askText').textContent = o.text || '';
+  $('#askNo').textContent = o.no || 'Abbrechen';
+  const yes = $('#askYes'); yes.textContent = o.yes || 'OK'; yes.className = 'btn ' + (o.danger ? 'red' : 'primary');
+  return new Promise(res => {
+    d.returnValue = '';
+    d.addEventListener('close', () => { const v = d.returnValue; d.returnValue = ''; res(v === 'yes'); }, {once:true});
+    d.showModal();
+  });
+}
+// Tippen neben den Dialog schließt ihn: neuere Browser können das selbst (closedby="any"), für ältere hier nachgebaut
+if(window.HTMLDialogElement && !('closedBy' in HTMLDialogElement.prototype)){
+  const d = $('#ask'), outside = e => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  let pressedOutside = false;
+  d.addEventListener('pointerdown', e => { pressedOutside = outside(e); });
+  d.addEventListener('pointerup', e => { if(pressedOutside && outside(e)) d.close(); });
 }
 
 /* ---------- Fragen (für Lektions-Test & Training) ---------- */
@@ -531,9 +717,16 @@ const TRAININGS = {
   typeHear:  {e:'⌨️', title:'Hören & Tippen',   desc:'Buchstabe hören – auf der russischen Tastatur tippen.', need:'letters', grp:'type'},
   typeSound: {e:'🔡', title:'Laut → Buchstabe', desc:'Aussprache sehen – den Buchstaben tippen.', need:'letters', grp:'type'},
   name:      {e:'👀', title:'Benennen',         desc:'Buchstabe sehen (auch Schreibschrift) – laut sagen.', need:'letters', grp:'type'},
-  typeWord:  {e:'✍️', title:'Wort-Diktat',      desc:'Wort hören – Buchstabe für Buchstabe tippen.', need:'typewords', grp:'type'},
+  typeWord:  {e:'📝', title:'Wort-Diktat',      desc:'Wort hören – Buchstabe für Buchstabe tippen.', need:'typewords', grp:'type'},
+  // n = Anzahl der Aufgaben, falls es nicht die üblichen TRAIN_N sind
+  write:     {e:'✍️', title:'Schreiben',        desc:'Buchstaben mit dem Finger nachzeichnen.', need:'letters', grp:'play'},
+  card:      {e:'🃏', title:'Karteikarten',     desc:'Wort ansehen, laut sagen, umdrehen.', need:'words', grp:'play'},
+  pairsW:    {e:'🧩', title:'Paare: Wörter',    desc:'Wort und Bedeutung verbinden.', need:'pairwords', grp:'play', n:12},
+  pairsL:    {e:'🔗', title:'Paare: Buchstaben',desc:'Buchstabe und Laut verbinden.', need:'letters', grp:'play', n:12},
 };
 const TYPE_KINDS = new Set(['typeHear','typeSound','name','typeWord']);
+const SELF_KINDS = new Set(['name','card']);          // aufdecken und selbst bewerten
+const WORD_KINDS = ['meaning','dictation','card','typeWord'];
 const AUDIO_KINDS = new Set(['hear','dictation','typeHear','typeWord']);
 // ABC-Quiz: zufällige Buchstaben (auch alle 33 – schon vor der ersten Station)
 const QUIZ_MODES = {
@@ -546,18 +739,21 @@ function trainingPool(mode){
   const T = TRAININGS[mode];
   if(T.need === 'words') return unlockedWords();
   if(T.need === 'typewords') return unlockedWords().filter(w => !/\s/.test(w.syl.trim()));
-  return T.grp === 'type' ? myLetters() : nonSign(myLetters());
+  if(T.need === 'pairwords') return unlockedWords().filter(w => !/\s/.test(w.syl.trim()) && plainKey(w.syl).length <= 12);
+  return T.grp === 'type' || mode === 'write' ? myLetters() : nonSign(myLetters());
 }
 function pickKind(t, kinds){
   let ks = kinds;
   if(!Speech.voice && ks.length > 1){ const f = ks.filter(k => !AUDIO_KINDS.has(k)); if(f.length) ks = f; }
   if(t.type === 'sign'){ const f = ks.filter(k => k !== 'hear' && k !== 'sound'); if(f.length) ks = f; }
+  if(t.syl && /\s/.test(t.syl.trim())){ const f = ks.filter(k => k !== 'typeWord'); if(f.length) ks = f; }   // Sätze nicht tippen
   return ks[Math.floor(Math.random() * ks.length)];
 }
 function makeQ(kind, t, pool){
   if(kind === 'hear' || kind === 'sound') return qLetter(kind, t, nonSign(pool));
   if(kind === 'meaning' || kind === 'dictation') return qWord(kind, t, pool);
   const r = Math.random();
+  if(kind === 'card') return {kind, t, answered:null, open:false, form: r < .35 ? 'de' : 'ru'};
   return {kind, t, answered:null, typed:'', open:false,
     keys: new Set(pool.map(x => x.low).filter(Boolean)),
     form: kind === 'name' ? (r < .3 ? 'hand' : r < .65 ? 'low' : 'up') : null};
@@ -570,7 +766,22 @@ function speakBtns(big){
   return `${big ? `<button class="bigspeak" data-act="qSay" aria-label="Nochmal anhören">🔊</button>` : `<button class="round" data-act="qSay" aria-label="Anhören">🔊</button>`}
     <button class="pill" data-act="qSay" data-slow="1">🐢 Langsam</button>`;
 }
+// Karteikarte: Vorderseite ansehen, laut sagen, umdrehen, selbst bewerten
+function cardQHTML(q){
+  const t = q.t, ru = q.form === 'ru';
+  const ruSide = `<div class="q-word">${arcs(t.syl)}</div>`;
+  const deSide = `<div class="flash-em">${t.emoji}</div><div class="flash-de">${esc(t.de)}</div>`;
+  return `<div class="q-prompt">${q.open ? 'Hast du es gewusst?' : ru ? 'Lies laut vor. Was bedeutet das?' : 'Wie heißt das auf Russisch? Sag es laut!'}</div>
+    <div class="card flash${q.open ? ' open' : ''}" data-hlroot>
+      ${ru ? ruSide : deSide}
+      ${q.open ? `<div class="reveal">${ru ? deSide : ruSide}<div class="la">[${t.laut}]</div>
+        ${t.note ? `<div class="note">💡 ${t.note}</div>` : ''}
+        <div class="row" style="justify-content:center;align-items:center;margin-top:14px">${speakBtns(false)}</div></div>` : ''}
+    </div>
+    ${q.open ? '' : `<p class="muted center" style="font-weight:700;margin-top:14px">Erst laut sagen, dann umdrehen.</p>`}`;
+}
 function qHTML(q){
+  if(q.kind === 'card') return cardQHTML(q);
   if(TYPE_KINDS.has(q.kind)) return typeQHTML(q);
   const a = q.answered, done = a !== null, isL = !!q.t.up;
   let stage = '';
@@ -667,7 +878,7 @@ function renderTraining(){
   const tile = k => { const T = TRAININGS[k], ok = trainingPool(k).length >= 4; return `
     <button class="tile" data-act="startTraining" data-mode="${k}" ${ok ? '' : 'disabled'}>
       <span class="e">${T.e}</span><b>${T.title}</b><span>${ok ? T.desc : (T.need === 'letters' ? 'Sammle erst 4 Buchstaben (Station 1).' : 'Schaffe erst Station 1.')}</span>
-      ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${TRAIN_N}</span>` : ''}
+      ${ok ? `<span class="rec">Rekord ${S.best[k] || 0}/${T.n || TRAIN_N}</span>` : ''}
     </button>`; };
   const grp = g => Object.keys(TRAININGS).filter(k => TRAININGS[k].grp === g).map(tile).join('');
   view.innerHTML = `
@@ -686,6 +897,8 @@ function renderTraining(){
     <div class="tgrid">${grp('mc')}</div>
     <h2 class="sec-h">⌨️ Tippen & Benennen</h2>
     <div class="tgrid">${grp('type')}</div>
+    <h2 class="sec-h">🎮 Schreiben & Spielen</h2>
+    <div class="tgrid">${grp('play')}</div>
     ${currentLesson() === 0 ? `<button class="btn primary block" style="margin-top:16px" data-act="startLesson" data-i="0">🚂 Zur ersten Station</button>` : ''}`;
 }
 
@@ -750,63 +963,273 @@ function startLesson(i){
   P = {kind:'lesson', i, L, steps, at:0, score:0, total:steps.filter(s => s.type === 'q').length, missed:null, timer:0};
   openPlayer();
 }
-// Eine Übungsrunde (Training, ABC-Quiz, Wiederholung, Fehler üben)
+// Eine Übungsrunde (Training, ABC-Quiz, Wiederholung, Fehler üben).
+// o.items = Liste aus {t: Buchstabe oder Wort, kind: Aufgabenart, pool: woraus die falschen Antworten kommen}
 function startRound(o){
-  const steps = o.items.map((t,n) => ({type:'q', n, q:makeQ(o.fixed ? o.fixed[n] : pickKind(t, o.kinds), t, o.pool)}));
+  const steps = o.items.map((it,n) => { const q = makeQ(it.kind, it.t, it.pool); q.pool = it.pool; return {type:'q', n, q}; });
   steps.push({type:'done'});
-  P = {kind:'training', mode:o.mode, title:o.title, steps, at:0, score:0, total:steps.length - 1, missed:[], pool:o.pool,
+  P = {kind:'training', mode:o.mode, title:o.title, steps, at:0, score:0, total:steps.length - 1, missed:[],
        bestKey:o.bestKey || null, again:o.again, timer:0};
   openPlayer(); autoSpeak();
 }
+const asItems = (ts, kinds, pool) => ts.map(t => ({t, kind:pickKind(t, kinds), pool}));
 function startTraining(mode){
   const pool = trainingPool(mode); if(pool.length < 4) return;
-  startRound({mode, title:TRAININGS[mode].title, items:weightedOrder(pool, TRAIN_N), kinds:[mode], pool, bestKey:mode, again:() => startTraining(mode)});
+  if(mode === 'pairsW' || mode === 'pairsL') return startPairs(mode);
+  if(mode === 'write'){
+    // die 5 Buchstaben mit den wenigsten Schreib-Sternen (bei Gleichstand zufällig)
+    const ls = shuffle(pool).sort((a,b) => (S.written[a.up] || 0) - (S.written[b.up] || 0)).slice(0, 5);
+    return startWrite(shuffle(ls), 'write');
+  }
+  startRound({mode, title:TRAININGS[mode].title, items:asItems(weightedOrder(pool, TRAIN_N), [mode], pool), bestKey:mode, again:() => startTraining(mode)});
 }
 function startQuiz(){
   const Q = S.quiz, M = QUIZ_MODES[Q.mode] || QUIZ_MODES.typeHear;
   const pool = Q.pool === 'mine' && S.learned.length >= 4 ? myLetters() : LETTERS;
   const all = Q.len === 'all', n = all ? pool.length : (+Q.len || 10);
-  startRound({mode:'quiz', title:'ABC-Quiz · ' + M.t, items: all ? shuffle(pool) : weightedOrder(pool, n), kinds:M.kinds, pool,
+  startRound({mode:'quiz', title:'ABC-Quiz · ' + M.t, items:asItems(all ? shuffle(pool) : weightedOrder(pool, n), M.kinds, pool),
     bestKey:`quiz:${Q.mode}:${Q.pool}:${Q.len}`, again:startQuiz});
 }
 const reviewPool = () => { const mine = myLetters(); return mine.length >= 4 ? mine : LETTERS; };
+// Tägliche Wiederholung: fällige Buchstaben und fällige Wörter gemischt
 function startReview(){
-  const due = dueLetters().slice(0, 12);
-  if(!due.length){ toast('✅ Für heute ist alles wiederholt'); return; }
-  startRound({mode:'review', title:'Wiederholung', items:shuffle(due), kinds:QUIZ_MODES.mix.kinds, pool:reviewPool(), again:startReview});
+  const dl = dueLetters().slice(0, 12), dw = dueWords().slice(0, 8);
+  if(!dl.length && !dw.length){ toast('✅ Für heute ist alles wiederholt'); return; }
+  startRound({mode:'review', title:'Wiederholung', again:startReview,
+    items:shuffle([...asItems(dl, QUIZ_MODES.mix.kinds, reviewPool()), ...asItems(dw, WORD_KINDS, unlockedWords())])});
 }
 function startWeak(){
   const weak = weakLetters(); if(!weak.length) return;
-  startRound({mode:'weak', title:'Wackel-Buchstaben', items:weightedOrder(weak, Math.min(TRAIN_N, weak.length * 2)), kinds:QUIZ_MODES.mix.kinds, pool:reviewPool(), again:startWeak});
+  startRound({mode:'weak', title:'Wackel-Buchstaben', items:asItems(weightedOrder(weak, Math.min(TRAIN_N, weak.length * 2)), QUIZ_MODES.mix.kinds, reviewPool()), again:startWeak});
+}
+const favWords = () => unlockedWords().filter(w => S.favs.includes(plainKey(w.syl)));
+function startFavs(){
+  const favs = favWords(); if(!favs.length) return;
+  startRound({mode:'favs', title:'Merkliste', items:asItems(weightedOrder(favs, Math.min(TRAIN_N, favs.length * 2)), WORD_KINDS, unlockedWords()), again:startFavs});
 }
 function startMissed(p){
-  startRound({mode:p.mode, title:p.title.replace(/ · Fehler$/, '') + ' · Fehler', items:p.missed.map(m => m.t), fixed:p.missed.map(m => m.kind),
-    kinds:[], pool:p.pool, again:p.again});
+  startRound({mode:p.mode, title:p.title.replace(/ · Fehler$/, '') + ' · Fehler', items:p.missed, again:p.again});
 }
+
+/* ---------- Paare finden ----------
+   Drei Runden mit je vier Paaren. Links steht Russisch, rechts die Bedeutung (oder der Laut).
+   Ein Paar zählt nur, wenn es beim ersten Versuch stimmt. */
+function startPairs(mode){
+  const letters = mode === 'pairsL', pool = trainingPool(mode); if(pool.length < 4) return;
+  const key = letters ? (x => x.sound) : (x => x.de);
+  const steps = []; let queue = [];
+  for(let b = 0; b < 3; b++){
+    const pick = [];
+    for(let guard = 0; pick.length < 4 && guard < 300; guard++){
+      if(!queue.length) queue = weightedOrder(pool, pool.length);
+      const x = queue.shift();
+      if(!pick.some(y => key(y) === key(x))) pick.push(x);
+    }
+    steps.push({type:'match', n:b, items:pick, left:shuffle(pick), right:shuffle(pick), sel:null, bad:null, done:new Set(), erred:new Set()});
+  }
+  steps.push({type:'done'});
+  P = {kind:'training', mode, title:TRAININGS[mode].title, steps, at:0, score:0, missed:[], bestKey:mode, again:() => startPairs(mode),
+       timer:0, letters, pool, total:steps.reduce((n, s) => n + (s.items ? s.items.length : 0), 0)};
+  openPlayer();
+}
+function matchHTML(st){
+  const L = P.letters;
+  const lab = (x, side) => side === 'l' ? (L ? `<span class="t-${x.type}">${x.up}${x.low}</span>` : colorize(noStress(joinSyl(x.syl))))
+                                        : (L ? `[${x.sound}]` : `<span class="me">${x.emoji}</span>${esc(x.de)}`);
+  const col = (arr, side) => arr.map((x,k) => {
+    const done = st.done.has(x), sel = st.sel && st.sel.side === side && st.sel.x === x, bad = st.bad && st.bad[side] === x;
+    return `<button class="mcard${side === 'l' ? (L ? ' glyph' : ' ru') : ''}${done ? ' done' : ''}${sel ? ' sel' : ''}${bad ? ' bad' : ''}" data-act="mPick" data-side="${side}" data-k="${k}" aria-pressed="${!!sel}" ${done ? 'disabled' : ''}><span>${lab(x, side)}</span></button>`; }).join('');
+  return `<div class="q-prompt">Was gehört zusammen?</div>
+    <p class="muted center" style="font-weight:700">Tippe links und rechts an, was zusammenpasst.</p>
+    <div class="match"><div class="mcol">${col(st.left, 'l')}</div><div class="mcol">${col(st.right, 'r')}</div></div>`;
+}
+function matchPick(side, k){
+  const st = P && P.steps[P.at]; if(!st || st.type !== 'match') return;
+  const x = (side === 'l' ? st.left : st.right)[k]; if(!x || st.done.has(x)) return;
+  st.bad = null;
+  if(!st.sel || st.sel.side === side){ st.sel = st.sel && st.sel.x === x ? null : {side, x}; refreshStep(); return; }
+  const other = st.sel.x; st.sel = null;
+  if(other === x){
+    st.done.add(x);
+    if(!st.erred.has(x)){ P.score++; addStars(1); S.stats.r++; srsRecord(keyOf(x), true); }
+    Sfx.play('ok'); save();
+    refreshStep();
+    Speech.speak(x.syl || x.name, false, null, true);
+    if(st.done.size === st.items.length){ const at = P.at; P.timer = setTimeout(() => { if(P && P.at === at) pNext(); }, 900); }
+  }else{
+    // beide beteiligten Karten gelten als „verwechselt“
+    [x, other].forEach(y => { if(!st.erred.has(y)){ st.erred.add(y); S.stats.w++; srsRecord(keyOf(y), false);
+      if(!P.missed.some(m => m.t === y)) P.missed.push({kind:P.letters ? 'sound' : 'meaning', t:y, pool:P.pool}); } });
+    st.bad = side === 'l' ? {l:x, r:other} : {l:other, r:x};
+    Sfx.play('no'); if(navigator.vibrate) navigator.vibrate(80); save();
+    refreshStep();
+  }
+}
+// Zeichnet den aktuellen Schritt neu, ohne nach oben zu scrollen
+function refreshStep(){
+  const st = P && P.steps[P.at], inner = $('#pBody .p-in'); if(!st || !inner) return;
+  inner.innerHTML = playerBody(st); renderFoot();
+  if(st.type === 'write') Write.mount(st);
+}
+
+/* ---------- Schreiben üben ----------
+   Der Buchstabe steht blass auf einer Zeichenfläche (Canvas) und wird nachgezeichnet.
+   Bewertung ohne Schrifterkennung, nur mit Pixeln:
+     „Getroffen“ = wie viel vom Buchstaben liegt unter deinem (dick gedachten) Strich?
+     „Sauber“    = wie viel von deinem Strich liegt auf dem (dick gedachten) Buchstaben? */
+const WR_FONT = {print:'800 {s}px "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+                 hand:'400 {s}px "Marck Script", "Segoe Script", "Snell Roundhand", cursive'};
+function startWrite(letters, bestKey){
+  const steps = [];
+  letters.forEach(l => ['up','low'].forEach(c => steps.push({type:'write', n:steps.length, l, c, strokes:[], res:null, counted:false})));
+  steps.push({type:'done'});
+  P = {kind:'training', mode:'write', title:'Schreiben', steps, at:0, score:0, total:steps.length - 1, missed:[],
+       bestKey:bestKey || null, again:() => bestKey ? startTraining('write') : startWrite(letters), timer:0};
+  openPlayer(); autoSpeak();
+}
+function writeHTML(st){
+  const l = st.l, hand = S.writeForm === 'hand', g = st.c === 'up' ? l.up : l.low, r = st.res;
+  return `<div class="q-prompt">Zeichne ${st.c === 'up' ? 'das große' : 'das kleine'} <span class="t-${l.type}">${g}</span> nach</div>
+    <div class="seg wr-seg">
+      <button class="${hand ? '' : 'sel'}" data-act="wForm" data-v="print" aria-pressed="${!hand}">Druckschrift</button>
+      <button class="${hand ? 'sel' : ''}" data-act="wForm" data-v="hand" aria-pressed="${hand}">Schreibschrift</button>
+    </div>
+    <div class="wr-wrap${r ? (r.stars ? ' ok' : ' no') : ''}"><canvas id="wrCanvas" class="wr-canvas" role="img" aria-label="Zeichenfläche: Buchstabe ${g} nachzeichnen"></canvas></div>
+    <div class="wr-tools">
+      <button class="pill" data-act="say" data-text="${l.name}">🔊 „${l.name}“</button>
+      <button class="pill" data-act="wUndo" ${r ? 'disabled' : ''}>↶ Zurück</button>
+      <button class="pill" data-act="wClear" ${r ? 'disabled' : ''}>Leeren</button>
+    </div>
+    ${r ? `<div class="fb ${r.stars ? 'ok' : 'no'}"><div class="h">${r.stars === 3 ? 'Wie gedruckt!' : r.stars ? 'Gut getroffen!' : 'Noch nicht ganz'}${r.gain ? ' ⭐ +1' : ''}</div>
+        <span class="st-stars">${stars3(r.stars)}</span>
+        <div class="small" style="margin-top:4px">Getroffen: <b>${r.cov} %</b> vom Buchstaben · Sauber: <b>${r.prec} %</b> deiner Linie liegt auf dem Buchstaben.</div>
+        ${r.stars ? '' : `<div class="small" style="margin-top:4px">${r.cov < 80 ? 'Fahre den ganzen Buchstaben nach, auch die Enden.' : 'Bleib näher an der blassen Vorlage.'}</div>`}</div>`
+      : `<p class="muted center" style="font-weight:700;margin-top:12px">Fahre die blasse Vorlage mit dem Finger oder der Maus nach.</p>`}`;
+}
+const Write = {
+  cv:null, st:null, cur:null,
+  font(size){ return WR_FONT[S.writeForm === 'hand' ? 'hand' : 'print'].replace('{s}', Math.round(size)); },
+  glyph(){ return this.st.c === 'up' ? this.st.l.up : this.st.l.low; },
+  // Buchstabe mittig in ein N×N-Feld zeichnen; fat = mit dickem Rand (Toleranz bei der Bewertung)
+  drawGlyph(ctx, N, fat){
+    const ch = this.glyph(), box = N * (this.st.c === 'up' ? .64 : .5);
+    let fs = N * .6, m, w, h;
+    const measure = () => { ctx.font = this.font(fs); m = ctx.measureText(ch);
+      w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight; h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent; };
+    measure(); fs *= Math.min(box / Math.max(w, 1), box / Math.max(h, 1)); measure();
+    const x = (N - w) / 2 + m.actualBoundingBoxLeft, y = (N - h) / 2 + m.actualBoundingBoxAscent;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(ch, x, y);
+    if(fat){ ctx.lineWidth = N * .07; ctx.lineJoin = 'round'; ctx.strokeText(ch, x, y); }
+  },
+  drawStrokes(ctx, N, width, strokes){
+    ctx.lineWidth = N * width; ctx.lineCap = ctx.lineJoin = 'round';
+    (strokes || this.st.strokes).forEach(s => {
+      ctx.beginPath();
+      s.forEach((pt, i) => i ? ctx.lineTo(pt[0] * N, pt[1] * N) : ctx.moveTo(pt[0] * N, pt[1] * N));
+      if(s.length === 1) ctx.lineTo(s[0][0] * N + .01, s[0][1] * N);   // einzelner Punkt
+      ctx.stroke();
+    });
+  },
+  mount(st){
+    const cv = $('#wrCanvas'); if(!cv) return;
+    this.cv = cv; this.st = st; this.cur = null;
+    const css = cv.getBoundingClientRect().width || 300, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = cv.height = Math.round(css * dpr);
+    cv.onpointerdown = e => { if(st.res) return; e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+      this.cur = [this.pos(e)]; st.strokes.push(this.cur); this.draw(); };
+    cv.onpointermove = e => { if(!this.cur) return; e.preventDefault(); this.cur.push(this.pos(e)); this.draw(); };
+    cv.onpointerup = cv.onpointercancel = () => { this.cur = null; };
+    this.draw();
+    // Schrift kann noch laden – danach die Vorlage neu zeichnen
+    if(document.fonts && document.fonts.load) document.fonts.load(this.font(40), this.glyph()).then(() => { if(this.cv === cv && cv.isConnected) this.draw(); }).catch(() => {});
+  },
+  pos(e){ const r = this.cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; },
+  draw(){
+    const cv = this.cv, st = this.st; if(!cv || !st) return;
+    const ctx = cv.getContext('2d'), N = cv.width, css = getComputedStyle(document.documentElement);
+    const v = name => css.getPropertyValue(name).trim();
+    ctx.clearRect(0, 0, N, N);
+    // Hilfslinien
+    ctx.strokeStyle = v('--rule'); ctx.lineWidth = Math.max(1, N / 300); ctx.setLineDash([N / 40, N / 40]);
+    ctx.beginPath(); ctx.moveTo(N / 2, N * .06); ctx.lineTo(N / 2, N * .94); ctx.moveTo(N * .06, N / 2); ctx.lineTo(N * .94, N / 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // blasse Vorlage
+    ctx.globalAlpha = st.res ? .3 : .17; ctx.fillStyle = v('--ink'); this.drawGlyph(ctx, N, false); ctx.globalAlpha = 1;
+    // eigene Linie in der Buchstaben-Farbe
+    ctx.strokeStyle = v(st.l.type === 'vowel' ? '--c-vowel' : st.l.type === 'consonant' ? '--c-cons' : '--c-sign');
+    this.drawStrokes(ctx, N, .045);
+  },
+  // Vergleicht Vorlage und Linie auf einem kleinen 96×96-Raster
+  score(strokes){
+    const N = 96, layer = paint => { const c = document.createElement('canvas'); c.width = c.height = N;
+      const x = c.getContext('2d', {willReadFrequently:true}); x.fillStyle = x.strokeStyle = '#000'; paint(x); return x.getImageData(0, 0, N, N).data; };
+    const G = layer(x => this.drawGlyph(x, N, false)), Gfat = layer(x => this.drawGlyph(x, N, true));
+    const U = layer(x => this.drawStrokes(x, N, .05, strokes)), Ufat = layer(x => this.drawStrokes(x, N, .13, strokes));
+    let g = 0, gHit = 0, u = 0, uHit = 0;
+    for(let i = 3; i < G.length; i += 4){
+      if(G[i] > 100){ g++; if(Ufat[i] > 100) gHit++; }
+      if(U[i] > 100){ u++; if(Gfat[i] > 100) uHit++; }
+    }
+    const cov = g ? gHit / g : 0, prec = u ? uHit / u : 0;
+    const stars = cov >= .95 && prec >= .88 ? 3 : cov >= .88 && prec >= .78 ? 2 : cov >= .8 && prec >= .66 ? 1 : 0;
+    return {cov:Math.round(cov * 100), prec:Math.round(prec * 100), stars};
+  },
+  check(){
+    const st = this.st; if(!st || st.res) return;
+    if(!st.strokes.length){ toast('Zeichne erst den Buchstaben ✍️'); return; }
+    const r = this.score(st.strokes);
+    if(r.stars){
+      if(!st.counted){ st.counted = true; r.gain = true; P.score++; addStars(1); }
+      S.written[st.l.up] = Math.max(S.written[st.l.up] || 0, r.stars);
+      Sfx.play('ok');
+    }else{ Sfx.play('no'); }
+    st.res = r; save(); refreshStep(); checkBadges();
+    const fb = $('#pBody .fb'); if(fb) fb.scrollIntoView({block:'nearest', behavior:'smooth'});
+  },
+  undo(){ const st = this.st; if(!st || st.res) return; st.strokes.pop(); this.draw(); },
+  clear(again){ const st = this.st; if(!st) return; if(st.res && !again) return; st.strokes.length = 0; st.res = null; refreshStep(); }
+};
+window.addEventListener('resize', () => { const st = P && P.steps[P.at]; if(st && st.type === 'write') Write.mount(st); });
+
 function openPlayer(){
   closeSheet();
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $('#player').classList.add('open'); document.body.style.overflow = 'hidden';
   renderPlayer();
 }
-function closePlayer(force){
+// Schließen mit Rückfrage, falls man mitten in einer Lektion oder Runde steckt
+async function requestClose(){
   if(!P) return;
-  const st = P.steps[P.at];
-  if(!force && st.type !== 'done' && P.at > 0 && !confirm(P.kind === 'lesson' ? 'Lektion abbrechen? Dein Fortschritt in dieser Lektion geht verloren.' : 'Runde abbrechen?')) return;
+  const p = P, st = P.steps[P.at];
+  if(st.type !== 'done' && P.at > 0){
+    const lesson = P.kind === 'lesson';
+    const ok = await ask({title: lesson ? 'Lektion abbrechen?' : 'Runde abbrechen?',
+      text: lesson ? 'Dein Fortschritt in dieser Lektion geht verloren. Gesammelte Sterne bleiben.' : 'Gesammelte Sterne bleiben erhalten.',
+      yes:'Abbrechen', no:'Weitermachen', danger:true});
+    if(!ok || P !== p) return;
+  }
+  closePlayer();
+}
+function closePlayer(){
+  if(!P) return;
   clearTimeout(P.timer);
   if(Speech.ok) speechSynthesis.cancel();
   $('#typeIn').blur(); $('#pType').hidden = true;
   $('#player').classList.remove('open'); document.body.style.overflow = '';
-  P = null; setTab(S.tab);
+  P = null; setTab(S.tab, true);
 }
 const STEP_LABEL = {intro:'Abfahrt', letter:'Neue Buchstaben', syl:'Silben lesen', word:'Wörter entziffern', q:'Test', done:'Ankunft'};
 function renderPlayer(){
   const st = P.steps[P.at];
   $('#pFill').style.width = (P.at / (P.steps.length - 1) * 100) + '%';
-  $('#pLab').textContent = P.kind === 'training' ? (st.type === 'q' ? `${P.title} · ${st.n+1}/${P.total}` : 'Ergebnis') : STEP_LABEL[st.type] + (st.type === 'q' ? ` · ${st.n+1}/${P.total}` : '');
+  $('#pLab').textContent = P.kind === 'training'
+    ? (st.type === 'done' ? 'Ergebnis' : st.type === 'match' ? `${P.title} · Runde ${st.n+1}/${P.steps.length - 1}` : `${P.title} · ${st.n+1}/${P.total}`)
+    : STEP_LABEL[st.type] + (st.type === 'q' ? ` · ${st.n+1}/${P.total}` : '');
   $('#pBody').innerHTML = `<div class="p-in">${playerBody(st)}</div>`;
   $('#pBody').scrollTop = 0;
   renderFoot(); syncTypeIn();
+  if(st.type === 'write') Write.mount(st);
 }
 function playerBody(st){
   const L = P.L;
@@ -860,6 +1283,8 @@ function playerBody(st){
            <button class="pill" style="margin-top:12px" data-act="pHint">💡 Laute zeigen</button>`}
       </div>`; }
     case 'q': return qHTML(st.q);
+    case 'match': return matchHTML(st);
+    case 'write': return writeHTML(st);
     case 'done': return doneHTML();
   }
 }
@@ -873,13 +1298,20 @@ function renderFoot(){
       h = left > 0 ? `<button class="btn" disabled>Noch ${left} ${left === 1 ? 'Silbe' : 'Silben'} antippen</button>` : `<button class="btn green" data-act="pNext">Super gelesen! Weiter ➜</button>`; break; }
     case 'word': h = st.open ? `<button class="btn primary" data-act="pNext">Weiter ➜</button>` : `<button class="btn gold" data-act="pReveal">🔍 Auflösen</button>`; break;
     case 'q': { const q = st.q;
-      if(q.kind === 'name') h = !q.open ? `<button class="btn gold" data-act="qReveal">👀 Aufdecken</button>`
+      if(SELF_KINDS.has(q.kind)) h = !q.open ? `<button class="btn gold" data-act="qReveal">${q.kind === 'card' ? '🔄 Umdrehen' : '👀 Aufdecken'}</button>`
         : `<button class="btn red" data-act="qGrade" data-ok="0">✗ Noch nicht</button><button class="btn green" data-act="qGrade" data-ok="1">✓ Gewusst</button>`;
       else if(q.answered === null) h = TYPE_KINDS.has(q.kind)
         ? `<button class="btn" data-act="qGiveUp">🤷 Weiß nicht</button>${q.kind === 'typeWord' ? '<button class="btn primary" data-act="qSubmit">✓ Prüfen</button>' : ''}`
         : `<button class="btn" disabled>Wähle eine Antwort</button>`;
       else h = `<button class="btn ${isRight(q) ? 'green' : 'primary'}" data-act="pNext">Weiter ➜</button>`;
       break; }
+    case 'match': { const left = st.items.length - st.done.size;
+      h = left ? `<button class="btn" disabled>Noch ${left} ${left === 1 ? 'Paar' : 'Paare'}</button>` : `<button class="btn green" data-act="pNext">Weiter ➜</button>`; break; }
+    case 'write':
+      h = !st.res ? `<button class="btn primary" data-act="wCheck">✓ Prüfen</button>`
+        : st.res.stars ? `<button class="btn" data-act="wAgain">🔁 Nochmal</button><button class="btn green" data-act="pNext">Weiter ➜</button>`
+        : `<button class="btn" data-act="pNext">Überspringen</button><button class="btn primary" data-act="wAgain">🔁 Nochmal</button>`;
+      break;
     case 'done':
       h = P.kind === 'lesson'
         ? (P.result.stars ? `<button class="btn" data-act="pRetry">🔁 Nochmal</button><button class="btn red" data-act="pClose">Weiterfahren 🚂</button>`
@@ -893,7 +1325,8 @@ function autoSpeak(){
   if(!P) return;
   const st = P.steps[P.at];
   if(st.type === 'letter') Speech.speak(st.l.name, false, document.querySelector('#pBody .round'));
-  if(st.type === 'q' && !['sound','typeSound','name'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
+  if(st.type === 'write' && st.c === 'up') Speech.speak(st.l.name, false, null, true);
+  if(st.type === 'q' && !['sound','typeSound','name','card'].includes(st.q.kind)) Speech.speak(qSpeakText(st.q), false, document.querySelector('#pBody .bigspeak, #pBody .round'));
 }
 function pNext(){
   if(!P) return;
@@ -912,6 +1345,7 @@ function finish(){
       P.L.letters.forEach(up => { if(!S.learned.includes(up)){ S.learned.push(up); newLetters.push(up); } srsSeed(up); });
       P.L.words.forEach(w => { const k = plainKey(w.syl); if(!S.learnedWords.includes(k)) S.learnedWords.push(k); });
       addStars(first ? 5 : 1);
+      seedWords();   // neue Wörter kommen in die Lernkartei
       setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
     }
     P.result = {stars, newLetters};
@@ -921,6 +1355,7 @@ function finish(){
     P.result = {rec};
     if(P.total && P.score / P.total >= 0.7) setTimeout(() => { confetti(); Sfx.play('win'); }, 250);
   }
+  checkBadges();
 }
 function doneHTML(){
   if(P.kind === 'training'){
@@ -928,7 +1363,7 @@ function doneHTML(){
     return `<div class="arrive">
       <div class="big-stars">${[1,2,3].map((k,j) => `<span class="${k <= medal ? '' : 'off'}" style="animation-delay:${.2 + j*.18}s">⭐</span>`).join('')}</div>
       <h2 class="p-title" style="margin-top:8px">${r === 1 ? 'Perfekt! Молоде́ц!' : r >= .7 ? 'Sehr stark!' : r >= .4 ? 'Gut – weiter so!' : 'Übung macht den Meister!'}</h2>
-      <p class="p-sub">${s} von ${n} richtig${P.result.rec ? ' · 🏆 Neuer Rekord!' : ''}</p>
+      <p class="p-sub">${s} von ${n} ${P.mode === 'write' ? 'geschafft' : 'richtig'}${P.result.rec ? ' · 🏆 Neuer Rekord!' : ''}</p>
       ${P.mode === 'review' ? `<p class="p-sub">📅 Was du gewusst hast, kommt erst in ein paar Tagen wieder dran.</p>` : ''}
       ${P.missed.length ? `<div class="card done-miss"><div class="lbl">Das üben wir nochmal (${P.missed.length})</div>
         <div class="lchips">${P.missed.map(m => m.t.up
@@ -961,9 +1396,10 @@ function settle(q, ok){
   if(ok){ P.score++; addStars(1); Sfx.play('ok'); }
   else {
     Sfx.play('no'); if(navigator.vibrate) navigator.vibrate(120);
-    if(P.missed && !P.missed.some(m => m.t === q.t)) P.missed.push({kind:q.kind, t:q.t});
+    if(P.missed && !P.missed.some(m => m.t === q.t)) P.missed.push({kind:q.kind, t:q.t, pool:q.pool});
   }
-  if(q.t.up) srsRecord(q.t.up, ok);
+  S.stats[ok ? 'r' : 'w']++;            // Trefferquote fürs Profil
+  srsRecord(keyOf(q.t), ok);            // Lernkartei: Buchstabe oder Wort ein Fach vor bzw. zurück
   save();
 }
 function refreshQ(){
@@ -995,11 +1431,11 @@ function submitWord(){
 }
 function giveUp(){ const q = curQ(); if(!q || q.answered !== null || !TYPE_KINDS.has(q.kind)) return; q.answered = false; settle(q, false); refreshQ(); }
 function reveal(){
-  const q = curQ(); if(!q || q.kind !== 'name' || q.open) return;
-  q.open = true; refreshQ(); Speech.speak(q.t.name, false, document.querySelector('#pBody .round'));
+  const q = curQ(); if(!q || !SELF_KINDS.has(q.kind) || q.open) return;
+  q.open = true; refreshQ(); Speech.speak(qSpeakText(q), false, document.querySelector('#pBody .round'));
 }
 function grade(ok){
-  const q = curQ(); if(!q || q.kind !== 'name' || !q.open || q.answered !== null) return;
+  const q = curQ(); if(!q || !SELF_KINDS.has(q.kind) || !q.open || q.answered !== null) return;
   q.answered = ok; settle(q, ok); pNext();
 }
 // Eingabefeld für die eigene (russische) Handy-Tastatur – bleibt zwischen den Fragen fokussiert
@@ -1053,9 +1489,10 @@ function openSettings(keep){
     <button class="btn block" style="color:var(--red-ink);border-color:var(--red-line)" data-act="reset">Fortschritt zurücksetzen</button>
   </div>`, keep);
 }
-function resetAll(){
-  if(!confirm('Wirklich den gesamten Fortschritt (Stationen, Buchstaben, Sterne, Rekorde) löschen?')) return;
-  const keep = {tab:S.tab, sfx:S.sfx, name:S.name, bannerHidden:S.bannerHidden, theme:S.theme, kbd:S.kbd, quiz:S.quiz};
+async function resetAll(){
+  if(!await ask({title:'Fortschritt löschen?', text:'Stationen, Buchstaben, Sterne, Abzeichen und Rekorde werden gelöscht. Das lässt sich nur mit einem Backup rückgängig machen.',
+    yes:'Alles löschen', no:'Behalten', danger:true})) return;
+  const keep = {tab:S.tab, sfx:S.sfx, name:S.name, bannerHidden:S.bannerHidden, theme:S.theme, kbd:S.kbd, quiz:S.quiz, goal:S.goal, writeForm:S.writeForm};
   S = Object.assign(freshState(), keep); save(); updateHeader();
   closeSheet(); setTab(S.tab); toast('Fortschritt zurückgesetzt');
 }
@@ -1066,15 +1503,23 @@ const TABS = {
   abc:     {title:'Das ABC',      sub:'Alle 33 Buchstaben',    render:renderAbc},
   woerter: {title:'Wörter',       sub:'Dein Wortschatz',       render:renderWords},
   training:{title:'Training',     sub:'Wiederholen & glänzen', render:renderTraining},
+  profil:  {title:'Profil',       sub:'Fortschritt & Abzeichen', render:renderProfil},
 };
-function setTab(t){
+// stay = nur neu zeichnen (z. B. nach einer Runde): keine Überblendung, Scroll-Position bleibt
+function setTab(t, stay){
   if(!TABS[t]) t = 'reise';
-  S.tab = t; save();
-  document.querySelectorAll('.tab').forEach(b => { if(b.dataset.tab === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-  $('#pageTitle').textContent = TABS[t].title;
-  $('#pageSub').textContent = TABS[t].sub;
-  TABS[t].render();
-  window.scrollTo(0,0);
+  const run = () => {
+    S.tab = t; save();
+    document.querySelectorAll('.tab').forEach(b => { if(b.dataset.tab === t) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    $('#pageTitle').textContent = TABS[t].title;
+    $('#pageSub').textContent = TABS[t].sub;
+    const y = window.scrollY;
+    TABS[t].render();
+    window.scrollTo(0, stay ? y : 0);
+  };
+  // Weiche Überblendung beim Tab-Wechsel (View Transitions); ältere Browser wechseln einfach sofort
+  if(!stay && document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(run);
+  else run();
 }
 
 /* ---------- Drück-Feedback ---------- */
@@ -1127,10 +1572,23 @@ document.addEventListener('click', e => {
     case 'qzSet': S.quiz[d.k] = d.k === 'len' && d.v !== 'all' ? +d.v : d.v; save(); openQuiz(true); break;
     case 'setKbd': S.kbd = d.v; save(); d.from === 'quiz' ? openQuiz(true) : openSettings(true); break;
     case 'setTheme': S.theme = d.v; save(); applyTheme(); openSettings(true); break;
-    case 'pMissed': { const p = P; closePlayer(true); startMissed(p); break; }
+    case 'pMissed': { const p = P; closePlayer(); startMissed(p); break; }
+    case 'mPick': matchPick(d.side, +d.k); break;
+    case 'wCheck': Write.check(); break;
+    case 'wUndo': Write.undo(); break;
+    case 'wClear': Write.clear(false); break;
+    case 'wAgain': Write.clear(true); break;
+    case 'wForm': S.writeForm = d.v; save(); refreshStep(); break;
+    case 'writeLetter': startWrite([LETTERS[i]]); break;
+    case 'favs': startFavs(); break;
+    case 'fav': toggleFav(d.k, b); break;
+    case 'wFilter': wordsUI.filter = d.v; renderWordList(); break;
+    case 'setGoal': S.goal = +d.v; save(); setTab(S.tab, true); break;
+    case 'export': exportBackup(); break;
+    case 'import': $('#importFile').click(); break;
     case 'qSay': { const st = P.steps[P.at]; Speech.speak(qSpeakText(st.q), d.slow === '1', b); break; }
-    case 'pClose': closePlayer(P && P.steps[P.at].type === 'done'); break;
-    case 'pRetry': { const p = P; closePlayer(true); p.kind === 'lesson' ? startLesson(p.i) : p.again(); break; }
+    case 'pClose': requestClose(); break;
+    case 'pRetry': { const p = P; closePlayer(); p.kind === 'lesson' ? startLesson(p.i) : p.again(); break; }
     case 'settings': openSettings(); break;
     case 'sfxToggle': S.sfx = !S.sfx; save(); openSettings(true); if(S.sfx) Sfx.play('ok'); break;
     case 'reset': resetAll(); break;
@@ -1140,6 +1598,7 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('keydown', e => {
+  if($('#ask').open) return;   // der Dialog kümmert sich selbst um Esc und Enter
   if($('#sheetWrap').classList.contains('open')){
     if(e.key === 'Escape') closeSheet();
     if(sheetLetter >= 0 && e.key === 'ArrowRight' && sheetLetter < LETTERS.length-1) openLetter(sheetLetter+1);
@@ -1147,7 +1606,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if(!P) return;
-  if(e.key === 'Escape'){ closePlayer(); return; }
+  if(e.key === 'Escape'){ requestClose(); return; }
   if(e.ctrlKey || e.metaKey || e.altKey) return;
   const q = curQ(), inInput = e.target.matches && e.target.matches('input, textarea');
   if(q){
@@ -1162,7 +1621,7 @@ document.addEventListener('keydown', e => {
       if(c){ e.preventDefault(); const kb = document.querySelector(`#pBody .kkey[data-c="${c}"]`); if(kb) tapFx(kb); typeKey(c); }
       return;
     }
-    if(q.kind === 'name' && q.answered === null){
+    if(SELF_KINDS.has(q.kind) && q.answered === null){
       if(!q.open && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); reveal(); return; }
       if(q.open && (e.key === 'ArrowRight' || e.key === '2')){ grade(true); return; }
       if(q.open && (e.key === 'ArrowLeft' || e.key === '1')){ grade(false); return; }
@@ -1186,8 +1645,19 @@ document.addEventListener('input', e => {
   else if(cyr) typeKey(cyr.slice(-1));
 });
 
+// Backup-Datei ausgewählt
+$('#importFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if(f) importBackup(f); });
+
 /* ---------- Start ---------- */
 applyTheme();
 updateHeader();
 Speech.init();
-setTab(S.tab);
+seedWords();          // freigeschaltete Wörter in die Lernkartei legen (auch für ältere Spielstände)
+checkBadges(true);    // schon verdiente Abzeichen still nachtragen
+setTab(S.tab, true);
+
+// Offline-Modus: Der Service Worker (sw.js) speichert die App auf dem Gerät.
+// Er funktioniert nur über http(s), nicht wenn man die Datei direkt per Doppelklick öffnet.
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
