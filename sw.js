@@ -11,7 +11,7 @@
 
    WICHTIG: Wenn du neue Dateien hinzufügst, trage sie unten in FILES ein
    und zähle die Versionsnummer in CACHE hoch. */
-const CACHE = 'fibel-v3';
+const CACHE = 'fibel-v4';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/data-ru.js', 'js/app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
@@ -28,7 +28,21 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-const put = (req, res) => { if(res && (res.ok || res.type === 'opaque')) caches.open(CACHE).then(c => c.put(req, res.clone())); return res; };
+// Aus dem Netz laden und dabei eine Kopie in den Speicher legen.
+// Eine Antwort lässt sich nur einmal lesen. Deshalb muss clone() sofort passieren, bevor die Seite sie bekommt.
+// waitUntil hält den Service Worker wach, bis die Kopie wirklich gespeichert ist.
+function load(e){
+  let saved;
+  const res = fetch(e.request).then(res => {
+    if(res.ok || res.type === 'opaque'){
+      const copy = res.clone();
+      saved = caches.open(CACHE).then(c => c.put(e.request, copy));
+    }
+    return res;
+  });
+  e.waitUntil(res.then(() => saved).catch(() => {}));
+  return res;
+}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
@@ -36,10 +50,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
 
   if(FONT_HOSTS.includes(url.hostname)){
-    e.respondWith(caches.match(req).then(hit => {
-      const fresh = fetch(req).then(res => put(req, res)).catch(() => hit);
-      return hit || fresh;
-    }));
+    const fresh = load(e);
+    fresh.catch(() => {});   // ohne Netz kein Fehler in der Konsole, wenn die Kopie schon da ist
+    e.respondWith(caches.match(req).then(hit => hit || fresh));
     return;
   }
   if(url.origin !== location.origin) return;   // alles andere macht der Browser wie gewohnt
@@ -48,7 +61,7 @@ self.addEventListener('fetch', e => {
     let done = false;
     const fromCache = () => caches.match(req, {ignoreSearch:true}).then(hit => hit || caches.match('index.html'));
     const timer = setTimeout(() => fromCache().then(hit => { if(hit && !done){ done = true; resolve(hit); } }), 3000);
-    fetch(req).then(res => { clearTimeout(timer); put(req, res); if(!done){ done = true; resolve(res); } })
+    load(e).then(res => { clearTimeout(timer); if(!done){ done = true; resolve(res); } })
       .catch(() => { clearTimeout(timer); if(!done) fromCache().then(hit => { done = true; resolve(hit || Response.error()); }); });
   }));
 });
